@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}DermAI — Results{% endblock %}
+
+{% block content %}
+<section class="results-section">
+
+  <div class="results-header">
+    <a href="{{ url_for('main.index') }}" class="btn-back">
+      ← Analyze Another Image
+    </a>
+    <h1 class="results-title">Analysis Results</h1>
+    <p class="results-sub">Predictions ranked by confidence using DINOv2 Vision Transformer</p>
+  </div>
+
+  <div class="results-grid">
+
+    <!-- ── Left: Image Preview ──────────────────────────────────── -->
+    <div class="card image-card">
+      <div class="image-card-header">
+        <span class="card-label">Submitted Image</span>
+        <span class="filename-badge">{{ filename }}</span>
+      </div>
+      <div class="image-wrapper">
+        <img src="{{ image_data }}" alt="Uploaded skin image" class="result-image" id="result-img">
+        <div class="image-overlay">
+          <span class="overlay-text">
+            {{ top_prediction.class_name }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Top Prediction Summary -->
+      <div class="top-pred-summary">
+        <div class="top-pred-label">Primary Diagnosis</div>
+        <div class="top-pred-name">{{ top_prediction.class_name }}</div>
+        <div class="top-pred-meta">
+          <span class="meta-chip"
+                style="background: {{ top_prediction.severity_color }}22;
+                       color: {{ top_prediction.severity_color }};
+                       border-color: {{ top_prediction.severity_color }}44;">
+            {{ top_prediction.severity }}
+          </span>
+          <span class="meta-chip meta-chip-cat">{{ top_prediction.category }}</span>
+        </div>
+        <p class="top-pred-desc">{{ top_prediction.description }}</p>
+        <div class="confidence-hero">
+          <div class="confidence-ring" style="--pct: {{ top_prediction.confidence }}">
+            <svg viewBox="0 0 36 36" class="ring-svg">
+              <path class="ring-bg" d="M18 2.0845
+                a 15.9155 15.9155 0 0 1 0 31.831
+                a 15.9155 15.9155 0 0 1 0 -31.831"/>
+              <path class="ring-fill" stroke-dasharray="{{ top_prediction.confidence }}, 100" d="M18 2.0845
+                a 15.9155 15.9155 0 0 1 0 31.831
+                a 15.9155 15.9155 0 0 1 0 -31.831"/>
+            </svg>
+            <div class="ring-label">{{ top_prediction.confidence }}%</div>
+          </div>
+          <div class="confidence-desc">Confidence Score</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Right: All Predictions ───────────────────────────────── -->
+    <div class="predictions-col">
+      <div class="card predictions-card">
+        <div class="predictions-header">
+          <h2 class="predictions-title">Top {{ predictions|length }} Predictions</h2>
+          <span class="model-badge">DINOv2-Base</span>
+        </div>
+
+        <div class="predictions-list">
+          {% for pred in predictions %}
+          <div class="prediction-item {% if loop.first %}prediction-item--top{% endif %}"
+               style="animation-delay: {{ loop.index0 * 0.08 }}s">
+            <div class="pred-rank">{{ pred.rank }}</div>
+            <div class="pred-body">
+              <div class="pred-top-row">
+                <span class="pred-name">{{ pred.class_name }}</span>
+                <span class="pred-pct" style="color: {{ pred.severity_color }}">{{ pred.confidence }}%</span>
+              </div>
+              <div class="pred-bar-wrap">
+                <div class="pred-bar"
+                     style="--bar-w: {{ pred.confidence }}%; background: linear-gradient(90deg, {{ pred.severity_color }}bb, {{ pred.severity_color }});">
+                </div>
+              </div>
+              <div class="pred-chips">
+                <span class="chip chip-cat">{{ pred.category }}</span>
+                <span class="chip chip-sev" style="color: {{ pred.severity_color }}">{{ pred.severity }}</span>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Model Info Card -->
+      <div class="card model-info-card">
+        <h3 class="model-info-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/><path d="M12 16v-4m0-4h.01"/>
+          </svg>
+          Model Information
+        </h3>
+        <div class="model-info-grid">
+          <div class="info-row">
+            <span class="info-key">Architecture</span>
+            <span class="info-val">DINOv2-Base (ViT)</span>
+          </div>
+          <div class="info-row">
+            <span class="info-key">Training Accuracy</span>
+            <span class="info-val accent">95.57%</span>
+          </div>
+          <div class="info-row">
+            <span class="info-key">Classes</span>
+            <span class="info-val">31 skin diseases</span>
+          </div>
+          <div class="info-row">
+            <span class="info-key">Framework</span>
+            <span class="info-val">PyTorch + Transformers</span>
+          </div>
+        </div>
+        <div class="disclaimer-mini">
+          ⚠️ For educational purposes only. Consult a dermatologist for medical advice.
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  // Animate confidence bars on load
+  document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll(".pred-bar").forEach((bar, i) => {
+      bar.style.width = "0%";
+      setTimeout(() => {
+        bar.style.transition = "width 0.8s cubic-bezier(0.4, 0, 0.2, 1)";
+        bar.style.width = bar.style.getPropertyValue("--bar-w");
+      }, 100 + i * 80);
+    });
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DermAI — Skin Disease Detection Presentation</title>
+  <style>
+    /* ── Reset & Base ─────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0a0a0f;
+      --surface:  rgba(255,255,255,0.05);
+      --border:   rgba(255,255,255,0.10);
+      --primary:  #7c3aed;
+      --accent:   #06b6d4;
+      --green:    #4cd964;
+      --orange:   #ff6b35;
+      --red:      #ff2d55;
+      --tan:      #f7c59f;
+      --text:     #e2e8f0;
+      --muted:    #94a3b8;
+      --card-bg:  rgba(255,255,255,0.06);
+      --radius:   14px;
+      --slide-w:  1280px;
+      --slide-h:  720px;
+    }
+
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+
+    /* ── Layout ───────────────────────────────────────────────────────────── */
+    #deck {
+      width: 100vw; height: 100vh;
+      display: flex; flex-direction: column;
+    }
+
+    /* ── Top bar ──────────────────────────────────────────────────────────── */
+    #topbar {
+      flex-shrink: 0;
+      height: 52px;
+      background: rgba(10,10,15,0.92);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 24px;
+      z-index: 100;
+    }
+
+    .topbar-brand {
+      font-size: 15px; font-weight: 700; letter-spacing: .5px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+
+    #slide-counter {
+      font-size: 13px; color: var(--muted);
+      min-width: 80px; text-align: center;
+    }
+
+    .topbar-actions { display: flex; gap: 10px; align-items: center; }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 16px;
+      border-radius: 8px; border: none; cursor: pointer;
+      font-size: 13px; font-weight: 600; transition: all .2s;
+    }
+    .btn-pdf {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #fff;
+    }
+    .btn-pdf:hover { opacity: .85; transform: translateY(-1px); }
+
+    .btn-nav {
+      background: var(--surface); color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+    }
+    .btn-nav:hover { background: rgba(255,255,255,0.10); }
+    .btn-nav:disabled { opacity: .3; cursor: default; }
+
+    /* ── Slide viewport ───────────────────────────────────────────────────── */
+    #viewport {
+      flex: 1; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px;
+    }
+
+    /* ── Slides ───────────────────────────────────────────────────────────── */
+    .slide {
+      display: none;
+      width: var(--slide-w); max-width: 100%;
+      height: var(--slide-h); max-height: calc(100vh - 84px);
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      position: relative;
+      background: linear-gradient(145deg, #0d0d18 0%, #0a0a0f 100%);
+      animation: fadeIn .35s ease;
+    }
+    .slide.active { display: flex; flex-direction: column; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* decorative bg orb */
+    .slide::before {
+      content: '';
+      position: absolute; inset: 0; pointer-events: none; z-index: 0;
+      background:
+        radial-gradient(ellipse 60% 50% at 80% 10%, rgba(124,58,237,.12) 0%, transparent 60%),
+        radial-gradient(ellipse 40% 40% at 10% 80%, rgba(6,182,212,.08) 0%, transparent 60%);
+    }
+
+    .slide > * { position: relative; z-index: 1; }
+
+    /* ── Slide: Title ─────────────────────────────────────────────────────── */
+    .slide-title-screen {
+      align-items: center; justify-content: center; gap: 18px; text-align: center;
+      padding: 48px;
+    }
+    .title-badge {
+      display: inline-block;
+      background: rgba(124,58,237,.2); border: 1px solid rgba(124,58,237,.4);
+      color: #a78bfa; border-radius: 99px;
+      padding: 6px 20px; font-size: 12px; font-weight: 600; letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+    .slide-main-title {
+      font-size: 72px; font-weight: 800; line-height: 1;
+      background: linear-gradient(135deg, #fff 30%, var(--primary) 70%, var(--accent));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .slide-main-subtitle {
+      font-size: 22px; color: var(--muted); max-width: 600px; line-height: 1.5;
+    }
+    .title-meta {
+      display: flex; gap: 28px; margin-top: 8px; flex-wrap: wrap; justify-content: center;
+    }
+    .title-chip {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--card-bg); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 16px; font-size: 13px;
+    }
+    .chip-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .chip-dot.green { background: var(--green); }
+    .chip-dot.purple { background: var(--primary); }
+    .chip-dot.cyan { background: var(--accent); }
+
+    /* ── Slide header (used in most slides) ──────────────────────────────── */
+    .slide-header {
+      padding: 28px 40px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .slide-heading {
+      font-size: 32px; font-weight: 800;
+      background: linear-gradient(90deg, #fff 60%, var(--accent));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .slide-sub { font-size: 14px; color: var(--muted); margin-top: 4px; }
+    .slide-body {
+      flex: 1; overflow: hidden;
+      padding: 22px 40px 24px;
+    }
+
+    /* ── Slide number badge ───────────────────────────────────────────────── */
+    .slide-num {
+      position: absolute; bottom: 18px; right: 24px;
+      font-size: 11px; color: rgba(255,255,255,0.18); font-weight: 600;
+      z-index: 10;
+    }
+
+    /* ── Cards ────────────────────────────────────────────────────────────── */
+    .card {
+      background: var(--card-bg); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 18px 20px;
+    }
+    .card-title {
+      font-size: 13px; font-weight: 700; color: var(--accent);
+      text-transform: uppercase; letter-spacing: .8px; margin-bottom: 10px;
+    }
+
+    /* ── Grid helpers ─────────────────────────────────────────────────────── */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 12px; }
+
+    /* ── Stat boxes ───────────────────────────────────────────────────────── */
+    .stat-box {
+      background: var(--card-bg); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 18px; text-align: center;
+    }
+    .stat-value {
+      font-size: 34px; font-weight: 800;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .stat-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    /* ── Feature list ─────────────────────────────────────────────────────── */
+    .feat-list { list-style: none; display: flex; flex-direction: column; gap: 9px; }
+    .feat-list li {
+      display: flex; align-items: flex-start; gap: 10px;
+      font-size: 14px; line-height: 1.45;
+    }
+    .feat-icon {
+      flex-shrink: 0; width: 22px; height: 22px;
+      border-radius: 6px; font-size: 12px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .fi-green  { background: rgba(76,217,100,.15); color: var(--green); }
+    .fi-purple { background: rgba(124,58,237,.15); color: #a78bfa; }
+    .fi-cyan   { background: rgba(6,182,212,.15);  color: var(--accent); }
+    .fi-orange { background: rgba(255,107,53,.15); color: var(--orange); }
+
+    /* ── Architecture diagram ─────────────────────────────────────────────── */
+    .arch-flow {
+      display: flex; align-items: center; justify-content: center;
+      gap: 8px; flex-wrap: wrap; padding: 8px 0;
+    }
+    .arch-node {
+      background: var(--card-bg); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 14px;
+      text-align: center; font-size: 12px; line-height: 1.4;
+      min-width: 108px;
+    }
+    .arch-node strong { display: block; font-size: 13px; margin-bottom: 3px; }
+    .arch-node.accent { border-color: var(--accent); color: var(--accent); }
+    .arch-node.purple { border-color: var(--primary); color: #a78bfa; }
+    .arch-node.green  { border-color: var(--green);  color: var(--green); }
+    .arch-arrow { color: var(--muted); font-size: 20px; }
+
+    /* ── Code block ───────────────────────────────────────────────────────── */
+    .code-block {
+      background: #0d0d18; border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px 18px;
+      font-family: 'Cascadia Code','Fira Code',monospace;
+      font-size: 12px; color: #e2e8f0; overflow-x: auto; line-height: 1.7;
+      white-space: pre;
+    }
+    .code-comment { color: #6b7280; }
+    .code-kw { color: #a78bfa; }
+    .code-str { color: #34d399; }
+    .code-num { color: #f59e0b; }
+    .code-fn  { color: #60a5fa; }
+
+    /* ── Training table ───────────────────────────────────────────────────── */
+    .train-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .train-table th {
+      text-align: left; padding: 7px 10px;
+      color: var(--muted); font-weight: 600; font-size: 11px;
+      text-transform: uppercase; letter-spacing: .6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .train-table td {
+      padding: 6px 10px; border-bottom: 1px solid rgba(255,255,255,.04);
+    }
+    .train-table tr.best td {
+      background: rgba(124,58,237,.08);
+      color: #fff; font-weight: 700;
+    }
+    .train-table td:last-child { text-align: right; }
+
+    /* accuracy bar */
+    .acc-bar-wrap {
+      display: flex; align-items: center; gap: 8px;
+    }
+    .acc-bar-bg {
+      flex: 1; height: 6px; background: rgba(255,255,255,.06);
+      border-radius: 99px; overflow: hidden;
+    }
+    .acc-bar-fill {
+      height: 100%; border-radius: 99px;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+    }
+    .acc-val { font-size: 11px; min-width: 46px; text-align: right; }
+
+    /* ── Disease chips ────────────────────────────────────────────────────── */
+    .disease-grid {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;
+      overflow: hidden;
+    }
+    .d-chip {
+      background: var(--card-bg); border: 1px solid var(--border);
+      border-radius: 7px; padding: 6px 8px; font-size: 10.5px;
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .d-name { font-weight: 600; line-height: 1.3; color: var(--text); }
+    .d-cat {
+      font-size: 9.5px; font-weight: 700; letter-spacing: .4px;
+      text-transform: uppercase; opacity: .75;
+    }
+    .cat-Malignant    { color: var(--red); }
+    .cat-Premalignant { color: #f97316; }
+    .cat-Benign       { color: var(--green); }
+    .cat-Autoimmune   { color: #a78bfa; }
+    .cat-Viral        { color: #fb923c; }
+    .cat-Bacterial    { color: #60a5fa; }
+    .cat-Parasitic    { color: #f59e0b; }
+    .cat-Fungal       { color: #34d399; }
+    .cat-Genetic      { color: #c084fc; }
+    .cat-Inflammatory { color: var(--tan); }
+    .cat-Dermatological { color: var(--accent); }
+    .cat-Vascular     { color: #f43f5e; }
+
+    /* ── Severity key ─────────────────────────────────────────────────────── */
+    .sev-key {
+      display: flex; gap: 12px; margin-top: 10px; flex-wrap: wrap;
+    }
+    .sev-item {
+      display: flex; align-items: center; gap: 6px; font-size: 11px;
+    }
+    .sev-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+    /* ── Route table ──────────────────────────────────────────────────────── */
+    .route-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .route-table th {
+      text-align: left; padding: 7px 10px;
+      color: var(--muted); font-size: 11px; text-transform: uppercase;
+      letter-spacing: .6px; border-bottom: 1px solid var(--border);
+    }
+    .route-table td { padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,.04); }
+    .method-badge {
+      display: inline-block; padding: 2px 8px; border-radius: 4px;
+      font-size: 10px; font-weight: 700; letter-spacing: .5px;
+    }
+    .m-get  { background: rgba(52,211,153,.15); color: #34d399; }
+    .m-post { background: rgba(96,165,250,.15);  color: #60a5fa; }
+    .url-code { font-family: monospace; font-size: 12.5px; color: var(--accent); }
+    .route-desc { color: var(--muted); font-size: 12px; }
+
+    /* ── Test badges ──────────────────────────────────────────────────────── */
+    .test-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,.04);
+      font-size: 12.5px;
+    }
+    .test-pass {
+      background: rgba(76,217,100,.12); color: var(--green);
+      border-radius: 5px; padding: 2px 8px; font-size: 11px; font-weight: 700;
+    }
+
+    /* ── Setup steps ──────────────────────────────────────────────────────── */
+    .step-list { display: flex; flex-direction: column; gap: 10px; }
+    .step-item {
+      display: flex; gap: 12px; align-items: flex-start;
+    }
+    .step-num {
+      flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #fff; font-size: 12px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .step-content { flex: 1; }
+    .step-title { font-size: 13px; font-weight: 700; }
+    .step-desc  { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* ── HP grid ──────────────────────────────────────────────────────────── */
+    .hp-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 7px;
+    }
+    .hp-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 6px 10px; background: rgba(255,255,255,.03);
+      border-radius: 7px; border: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .hp-key { color: var(--muted); }
+    .hp-val { font-family: monospace; color: var(--accent); font-size: 11.5px; }
+
+    /* ── Disclaimer ───────────────────────────────────────────────────────── */
+    .disclaimer-box {
+      background: rgba(255,45,85,.07); border: 1px solid rgba(255,45,85,.25);
+      border-radius: var(--radius); padding: 20px 24px;
+      font-size: 14px; line-height: 1.7; color: #fca5a5;
+    }
+
+    /* ─── Progress bar at bottom ──────────────────────────────────────────── */
+    #progress-bar {
+      position: fixed; bottom: 0; left: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      transition: width .3s ease;
+      z-index: 200;
+    }
+
+    /* ── Scrollable body when content is tall ─────────────────────────────── */
+    .slide-body.scroll { overflow-y: auto; }
+    .slide-body.scroll::-webkit-scrollbar { width: 4px; }
+    .slide-body.scroll::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,.15); border-radius: 99px;
+    }
+
+    /* ══════════════════════════════════════════════════════════════════════ */
+    /* PRINT / PDF styles                                                     */
+    /* ══════════════════════════════════════════════════════════════════════ */
+    @media print {
+      @page {
+        size: 1280px 720px landscape;
+        margin: 0;
+      }
+
+      html, body {
+        width: 1280px; height: auto;
+        overflow: visible;
+        background: #0a0a0f !important;
+      }
+
+      #topbar, #progress-bar { display: none !important; }
+
+      #deck { display: block; width: 1280px; height: auto; overflow: visible; }
+      #viewport { display: block; padding: 0; overflow: visible; }
+
+      .slide {
+        display: flex !important;
+        width: 1280px !important; max-width: 1280px !important;
+        height: 720px !important; max-height: 720px !important;
+        page-break-after: always;
+        page-break-inside: avoid;
+        break-after: page;
+        border-radius: 0; border: none;
+        margin: 0; overflow: hidden;
+        animation: none !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        color-adjust: exact;
+      }
+
+      .slide:last-child { page-break-after: avoid; break-after: avoid; }
+
+      .slide-num { display: block !important; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Top bar ─────────────────────────────────────────────────────────────── -->
+<div id="deck">
+  <div id="topbar">
+    <span class="topbar-brand">DermAI — Skin Disease Detection</span>
+    <span id="slide-counter">1 / 16</span>
+    <div class="topbar-actions">
+      <button class="btn btn-nav" id="btn-prev" onclick="changeSlide(-1)" disabled>&#8592; Prev</button>
+      <button class="btn btn-nav" id="btn-next" onclick="changeSlide(1)">Next &#8594;</button>
+      <button class="btn btn-pdf" onclick="exportPDF()">
+        &#8681; Export PDF
+      </button>
+    </div>
+  </div>
+
+  <!-- ── Slide viewport ──────────────────────────────────────────────────── -->
+  <div id="viewport">
+
+    <!-- ════════════════════  SLIDE 1 — TITLE  ════════════════════════════ -->
+    <section class="slide slide-title-screen active" id="s1">
+      <span class="title-badge">AI-Powered Dermatology</span>
+      <div class="slide-main-title">DermAI</div>
+      <div class="slide-main-subtitle">
+        Skin Disease Detection using<br>Fine-tuned DINOv2 Vision Transformer
+      </div>
+      <div class="title-meta">
+        <div class="title-chip"><span class="chip-dot green"></span>95.57% Validation Accuracy</div>
+        <div class="title-chip"><span class="chip-dot purple"></span>31 Disease Classes</div>
+        <div class="title-chip"><span class="chip-dot cyan"></span>Fully Offline Inference</div>
+        <div class="title-chip"><span class="chip-dot green"></span>REST API + Web UI</div>
+      </div>
+      <span class="slide-num">1 / 16</span>
+    </section>
+
+    <!-- ════════════════════  SLIDE 2 — OVERVIEW  ═════════════════════════ -->
+    <section class="slide" id="s2">
+      <div class="slide-header">
+        <div class="slide-heading">Project Overview</div>
+        <div class="slide-sub">What DermAI is and why it matters</div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2" style="height:100%; gap:20px;">
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div class="card">
+              <div class="card-title">The Problem</div>
+              <p style="font-size:13.5px;line-height:1.6;color:var(--muted);">
+                Dermatological diseases affect over <strong style="color:#fff;">1.9 billion people</strong> worldwide.
+                Early and accurate diagnosis is critical — especially for malignant conditions like
+                Melanoma — yet access to specialist dermatologists remains limited globally.
+              </p>
+            </div>
+            <div class="card">
+              <div class="card-title">Our Solution</div>
+              <p style="font-size:13.5px;line-height:1.6;color:var(--muted);">
+                DermAI is a full-stack AI application that classifies <strong style="color:#fff;">31 skin conditions</strong>
+                from a single photograph using a fine-tuned Vision Transformer.
+                It runs <strong style="color:#fff;">fully offline</strong> once set up and provides
+                instant confidence-ranked predictions with clinical context.
+              </p>
+            </div>
+            <div class="card">
+              <div class="card-title">Key Differentiators</div>
+              <ul class="feat-list">
+                <li><span class="feat-icon fi-green">✓</span>Production Flask app with REST JSON API</li>
+                <li><span class="feat-icon fi-cyan">✓</span>Zero internet dependency at runtime</li>
+                <li><span class="feat-icon fi-purple">✓</span>Severity-coded clinical context per prediction</li>
+              </ul>
+            </div>
+          </div>
+          <div class="grid-2" style="align-content:start;">
+            <div class="stat-box"><div class="stat-value">95.57%</div><div class="stat-label">Val Accuracy</div></div>
+            <div class="stat-box"><div class="stat-value">31</div><div class="stat-label">Disease Classes</div></div>
+            <div class="stat-box"><div class="stat-value">86M</div><div class="stat-label">Model Parameters</div></div>
+            <div class="stat-box"><div class="stat-value">10</div><div class="stat-label">Training Epochs</div></div>
+            <div class="stat-box"><div class="stat-value">100%</div><div class="stat-label">Offline Runtime</div></div>
+            <div class="stat-box"><div class="stat-value">21</div><div class="stat-label">Automated Tests</div></div>
+          </div>
+        </div>
+      </div>
+      <span class="slide-num">2 / 16</span>
+    </section>
+
+    <!-- ════════════════════  SLIDE 3 — FEATURES  ═════════════════════════ -->
+    <section class="slide" id="s3">
+      <div class="slide-header">
+        <div class="slide-heading">Key Features</div>
+        <div class="slide-sub">What the system delivers end-to-end</div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2" style="height:100%;gap:18px;">
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div class="card">
+              <div class="card-title">Prediction Engine</div>
+              <ul class="feat-list">
+                <li><span class="feat-icon fi-purple">⚡</span>Top-K ranked predictions (1 – 10) with confidence scores</li>
+                <li><span class="feat-icon fi-purple">🎯</span>Severity classification: Critical / High / Medium / Low</li>
+                <li><span class="feat-icon fi-purple">📋</span>Per-disease clinical description and category</li>
+                <li><span class="feat-icon fi-purple">🔄</span>Automatic RGBA → RGB and dimension normalization</li>
+              </ul>
+            </div>
+            <div class="card">
+              <div class="card-title">Image Input</div>
+              <ul class="feat-list">
+                <li><span class="feat-icon fi-cyan">🖼</span>JPEG · PNG · BMP · WEBP · TIFF supported</li>
+                <li><span class="feat-icon fi-cyan">📐</span>Auto-resize for images exceeding 4096px</li>
+                <li><span class="feat-icon fi-cyan">✔</span>File integrity verification before inference</li>
+                <li><span class="feat-icon fi-cyan">⚖</span>16 MB upload limit with graceful error handling</li>
+              </ul>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div class="card">
+              <div class="card-title">Model &amp; Runtime</div>
+              <ul class="feat-list">
+                <li><span class="feat-icon fi-green">🔒</span>Fully offline — zero network calls after setup</li>
+                <li><span class="feat-icon fi-green">🧵</span>Thread-safe singleton — model loaded once at startup</li>
+                <li><span class="feat-icon fi-green">⚙</span>Auto device selection: CUDA → MPS → CPU</li>
+                <li><span class="feat-icon fi-green">💾</span>local_files_only=True enforced in transformers</li>
+              </ul>
+            </div>
+            <div class="card">
+              <div class="card-title">Developer Experience</div>
+              <ul class="feat-list">
+                <li><span class="feat-icon fi-orange">🌐</span>JSON REST API at <code style="color:var(--accent)">/api/predict</code></li>
+                <li><span class="feat-icon fi-orange">🧪</span>21-test pytest suite (unit + integration)</li>
+                <li><span class="feat-icon fi-orange">📦</span>Pinned requirements.txt for reproducibility</li>
+                <li><span class="feat-icon fi-orange">📄</span>Full README documentation</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+      <span class="slide-num">3 / 16</span>
+    </section>
+
+    <!-- ════════════════════  SLIDE 4 — PROJECT STRUCTURE  ════════════════ -->
+    <section class="slide" id="s4">
+      <div class="slide-header">
+        <div class="slide-heading">Project Structure</div>
+        <div class="slide-sub">Codebase layout and responsibility of each module</div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2" style="height:100%;gap:18px;align-items:start;">
+          <div class="code-block" style="font-size:11.5px;line-height:1.65;height:100%;overflow-y:auto;"><span class="code-comment">Skin_Disease_Detection/</span>
+├── <span class="code-kw">app/</span>                   <span class="code-comment">← Flask web application</span>
+│   ├── __init__.py        <span class="code-comment">← App factory + model preload</span>
+│   ├── routes.py          <span class="code-comment">← URL routes &amp; error handlers</span>
+│   └── utils.py           <span class="code-comment">← Image validation + base64</span>
+│
+├── <span class="code-kw">model/</span>                 <span class="code-comment">← ML core</span>
+│   ├── class_names.py     <span class="code-comment">← 31 labels + severity info</span>
+│   ├── model_loader.py    <span class="code-comment">← Singleton loader (offline)</span>
+│   └── predictor.py       <span class="code-comment">← Inference + top-K results</span>
+│
+├── <span class="code-kw">training/</span>              <span class="code-comment">← Training pipeline</span>
+│   ├── config.py          <span class="code-comment">← All hyperparameters</span>
+│   ├── dataset.py         <span class="code-comment">← Dataset class + loaders</span>
+│   ├── train.py           <span class="code-comment">← Fine-tuning script (AMP)</span>
+│   └── evaluate.py        <span class="code-comment">← Metrics + confusion matrix</span>
+│
+├── <span class="code-kw">templates/</span>             <span class="code-comment">← Jinja2 HTML</span>
+│   ├── base / index / result / about / error
+│
+├── <span class="code-kw">static/</span>                <span class="code-comment">← CSS + JS</span>
+│   ├── css/style.css      <span class="code-comment">← Dark glassmorphism UI</span>
+│   └── js/main.js         <span class="code-comment">← Drag-drop &amp; preview</span>
+│
+├── <span class="code-kw">tests/</span>                 <span class="code-comment">← pytest test suite</span>
+│   ├── conftest.py        <span class="code-comment">← Fixtures + synthetic imgs</span>
+│   ├── test_predictor.py  <span class="code-comment">← 9 unit tests</span>
+│   └── test_routes.py     <span class="code-comment">← 12 integration tests</span>
+│
+├── <span class="code-kw">checkpoints/</span>
+│   └── dinov2-skin-disease/ <span class="code-comment">← model.safetensors + config</span>
+│
+├── run.py                 <span class="code-comment">← Entry point</span>
+└── requirements.txt</div>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div class="card">
+              <div class="card-title">Key Design Patterns</div>
+              <ul class="feat-list">
+                <li><span class="feat-icon fi-purple">🏭</span><strong>App Factory</strong> — <code style="color:var(--accent)">create_app()</code> in app/__init__.py</li>
+                <li><span class="feat-icon fi-cyan">🔗</span><strong>Blueprint</strong> — routes decoupled into <code style="color:var(--accent)">main_bp</code></li>
+                <li><span class="feat-icon fi-green">🔒</span><strong>Singleton</strong> — model loaded once, thread-safe with Lock</li>
+                <li><span class="feat-icon fi-orange">📐</span><strong>Separation of concerns</strong> — ML / web / training isolated</li>
+              </ul>
+            </div>
+            <div class="card">
+              <div class="card-title">Tech Stack</div>
+              <div class="hp-grid">
+                <div class="hp-item"><span class="hp-key">Framework</span><span class="hp-val">Flask 3.x</span></div>
+                <div class="hp-item"><span class="hp-key">ML Library</span><span class="hp-val">Transformers 5.3</span></div>
+                <div class="hp-item"><span class="hp-key">Deep Learning</span><span class="hp-val">PyTorch 2.10</span></div>
+                <div class="hp-item"><span class="hp-key">Image I/O</span><span class="hp-val">Pillow 12.x</span></div>
+                <div class="hp-item"><span class="hp-key">Numerics</span><span class="hp-val">NumPy 2.x</span></div>
+                <div class="hp-item"><span class="hp-key">Metrics</span><span class="hp-val">scikit-learn</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <span class="slide-num">4 / 16</span>
+    </section>
+
+    <!-- ════════════════════  SLIDE 5 — MODEL ARCHITECTURE  ═══════════════ -->
+    <section class="slide" id="s5">
+      <div class="slide-header">
+        <div class="slide-heading">Model Architecture</div>
+        <div class="slide-sub">DINOv2-Base Vision Transformer fine-tuned for dermatology</div>
+      </div>
+      <div class="slide-body">
+        <div style="display:flex;flex-direction:column;gap:16px;height:100%;">
+          <div class="arch-flow">
+            <div class="arch-node accent">
+              <strong>Input Image</strong>224 × 224 px
+            </div>
+            <span class="arch-arrow">→</span>
+            <div class="arch-node">
+              <strong>Patch Embed</strong>196 patches<br>14 × 14 px each
+            </div>
+            <span class="arch-arrow">→</span>
+            <div class="arch-node purple">
+              <strong>DINOv2 Encoder</strong>12 Layers · 12 heads<br>768-dim hidden state
+            </div>
+            <span class="arch-arrow">→</span>
+            <div class="arch-node">
+              <strong>[CLS] Token</strong>768-dim<br>representation
+            </div>
+            <span class="arch-arrow">→</span>
+            <div class="arch-node green">
+              <strong>Linear Head</strong>768 → 31<br>+ Softmax
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="card">
+              <div class="card-title">Backbone</div>
+              <ul class="feat-list" style="gap:6px;">
+                <li><span class="feat-icon fi-purple">→</span>DINOv2-Base (ViT-B/14)</li>
+                <li><span class="feat-icon fi-purple">→</span>Self-supervised DINO distillation</li>
+                <li><span class="feat-icon fi-purple">→</span>86M total parameters</li>
+                <li><span class="feat-icon fi-purple">→</span>Pre-trained on large-scale images</li>
+              </ul>
+            </div>
+            <div class="card">
+              <div class="card-title">Classifier Head</div>
+              <ul class="feat-list" style="gap:6px;">
+                <li><span class="feat-icon fi-green">→</span>Linear layer: 768 → 31</li>
+                <li><span class="feat-icon fi-green">→</span>Replaces original head</li>
+                <li><span class="feat-icon fi-green">→</span>ignore_mismatched_sizes=True</li>
+                <li><span class="feat-icon fi-green">→</span>id2label / label2id mapping set</li>
+              </ul>
+            </div>
+            <div class="card">
+              <div class="card-title">Inference</div>
+              <ul class="feat-list" style="gap:6px;">
+                <li><span class="feat-icon fi-cyan">→</span>AutoImageProcessor (resize + norm)</li>
+                <li><span class="feat-icon fi-cyan">→</span>torch.no_grad() forward pass</li>
+                <li><span class="feat-icon fi-cyan">→</span>Softmax → top-K selection</li>
+                <li><span class="feat-icon fi-cyan">→</span>Results enriched with DISEASE_INFO</li>
+              </ul>
+            </div>
+          </div>
+          <div class="card" style="flex-shrink:0;">
+            <div class="card-title">Why DINOv2?</div>
+            <p style="font-size:13px;color:var(--muted);line-height:1.6;">
+              DINOv2 learns rich visual features through self-supervised distillation without labels, producing representations that generalize exceptionally well to fine-grained classification tasks — including medical imaging — even with smaller labelled datasets.
+            </p>
+          </div>
+        </div>
+      </div>
+      <span class="slide-num">5 / 16</span>
+    </section>
+
+    <!-- ════════════════════  SLIDE 6 — INFERENCE PIPELINE  ══════════════ -->
+    <section class="slide" id="s6">
+      <div class="slide-header">
+        <div class="slide-heading">Inference Pipeline</div>
+        <div class="slide-sub">From uploaded image to ranked predictions</div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2" style="height:100%;gap:18px;">
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div class="card">
+              <div class="card-title">Step-by-Step Flow</div>
+              <div class="step-list">
+                <div class="step-item"><div class="step-num">1</div><div class="step-content"><div class="step-title">Upload &amp; Validate</div><div class="step-desc">Check extension, verify file integrity via Pillow, reject unsupported types</div></div></div>
+                <div class="step-item"><div class="step-num">2</div><div class="step-content"><div class="step-title">Dimension Guard</div><div class="step-desc">Images &gt;4096px are Lanczos-downscaled; RGBA/palette converted to RGB</div></div></div>
+                <div class="step-item"><div class="step-num">3</div><div class="step-content"><div class="step-title">Pre-process</div><div class="step-desc">AutoImageProcessor resizes to 224×224 and normalises (ImageNet stats)</div></div></div>
+                <div class="step-item"><div class="step-num">4</div><div class="step-content"><div class="step-title">Forward Pass</div><div class="step-desc">Model inference with torch.no_grad() → logits (1, 31)</div></div></div>
+                <div class="step-item"><div class="step-num">5</div><div class="step-content"><div class="step-title">Top-K Selection</div><div class="step-desc">Softmax → torch.topk → ranked confidence list (0–100%)</div></div></div>
+                <div class="step-item"><div class="step-num">6</div><div class="step-content"><div class="step-title">Enrich &amp; Return</div><div class="step-desc">Attach category, severity, colour code and description from DISEASE_INFO</div></div></div>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div class="card">
+              <div class="card-title">Prediction Result Schema</div>
+              <div class="code-block" style="font-size:11.5px;">{
+  <span class="code-str">"rank"</span>:          <span class="code-num">1</span>,
+  <span class="code-str">"class_name"</span>:   <span class="code-str">"Melanoma"</span>,
+  <span class="code-str">"confidence"</span>:   <span class="code-num">87.43</span>,
+  <span class="code-str">"category"</span>:     <span class="code-str">"Malignant"</span>,
+  <span class="code-str">"severity"</span>:     <span class="code-str">"Critical"</span>,
+  <span class="code-str">"severity_color"</span>: <span class="code-str">"#ff2d55"</span>,
+  <span class="code-str">"description"</span>:  <span class="code-str">"Dangerous skin cancer..."</span>
+}</div>
+            </div>
+            <div class="card">
+              <div class="card-title">Model Loading (Singleton)</div>
+              <div class="code-block" style="font-size:11px;"><span class="code-comment"># Thread-safe double-checked locking</span>
+<span class="code-kw">if</span> _model <span class="code-kw">is not</span> <span class="code-fn">None</span>:
+    <span class="code-kw">return</span> _model, _processor, _device
+
+<span class="code-kw">with</span> _lock:
+    <span class="code-comment"># Only one thread downloads once</span>
+    _processor = <span class="code-fn">AutoImageProcessor</span>.from_pretrained(
+        LOCAL_MODEL_DIR,
+        local_files_only=<span class="code-kw">True</span>
+    )
+    _model = <span class="code-fn">AutoModelForImageClassification</span>.from_pretrained(
+        LOCAL_MODEL_DIR,
+        local_files_only=<span class="code-kw">True</span>
+    )</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <span class="slide-num">6 / 16</span>
+    </section>
+
+    <!-- ════════════════════  SLIDE 7 — DISEASE CLASSES  ══════════════════ -->
+    <section class="slide" id="s7">
+      <div class="slide-header">
+        <div class="slide-heading">31 Detectable Disease Classes</div>
+        <div class="slide-sub">Spanning 11 dermatological categories from benign to critical</div>
+      </div>
+      <div class="slide-body scroll">
+        <div class="disease-grid">
+          <div class="d-chip"><span class="d-name">Basal Cell Carcinoma</span><span class="d-cat cat-Malignant">Malignant</span></div>
+          <div class="d-chip"><span class="d-name">Melanoma</span><span class="d-cat cat-Malignant">Malignant ★</span></div>
+          <div class="d-chip"><span class="d-name">Mycosis Fungoides</span><span class="d-cat cat-Malignant">Malignant</span></div>
+          <div class="d-chip"><span class="d-name">Squamous Cell Carcinoma</span><span class="d-cat cat-Malignant">Malignant</span></div>
+          <div class="d-chip"><span class="d-name">Actinic Keratosis</span><span class="d-cat cat-Premalignant">Premalignant</span></div>
+          <div class="d-chip"><span class="d-name">Nevus</span><span class="d-cat cat-Benign">Benign</span></div>
+          <div class="d-chip"><span class="d-name">Dermatofibroma</span><span class="d-cat cat-Benign">Benign</span></div>
+          <div class="d-chip"><span class="d-name">Pigmented Benign Keratosis</span><span class="d-cat cat-Benign">Benign</span></div>
+          <div class="d-chip"><span class="d-name">Seborrheic Keratosis</span><span class="d-cat cat-Benign">Benign</span></div>
+          <div class="d-chip"><span class="d-name">Vascular Lesion</span><span class="d-cat cat-Vascular">Vascular</span></div>
+          <div class="d-chip"><span class="d-name">Psoriasis</span><span class="d-cat cat-Autoimmune">Autoimmune</span></div>
+          <div class="d-chip"><span class="d-name">Lupus Erythematosus</span><span class="d-cat cat-Autoimmune">Autoimmune</span></div>
+          <div class="d-chip"><span class="d-name">Lichen Planus</span><span class="d-cat cat-Inflammatory">Inflammatory</span></div>
+          <div class="d-chip"><span class="d-name">Pityriasis Rosea</span><span class="d-cat cat-Inflammatory">Inflammatory</span></div>
+          <div class="d-chip"><span class="d-name">Herpes Simplex</span><span class="d-cat cat-Viral">Viral</span></div>
+          <div class="d-chip"><span class="d-name">Molluscum Contagiosum</span><span class="d-cat cat-Viral">Viral</span></div>
+          <div class="d-chip"><span class="d-name">Impetigo</span><span class="d-cat cat-Bacterial">Bacterial</span></div>
+          <div class="d-chip"><span class="d-name">Leprosy Borderline</span><span class="d-cat cat-Bacterial">Bacterial</span></div>
+          <div class="d-chip"><span class="d-name">Leprosy Lepromatous</span><span class="d-cat cat-Bacterial">Bacterial</span></div>
+          <div class="d-chip"><span class="d-name">Leprosy Tuberculoid</span><span class="d-cat cat-Bacterial">Bacterial</span></div>
+          <div class="d-chip"><span class="d-name">Larva Migrans</span><span class="d-cat cat-Parasitic">Parasitic</span></div>
+          <div class="d-chip"><span class="d-name">Pediculosis Capitis</span><span class="d-cat cat-Parasitic">Parasitic</span></div>
+          <div class="d-chip"><span class="d-name">Tungiasis</span><span class="d-cat cat-Parasitic">Parasitic</span></div>
+          <div class="d-chip"><span class="d-name">Tinea Corporis</span><span class="d-cat cat-Fungal">Fungal</span></div>
+          <div class="d-chip"><span class="d-name">Tinea Nigra</span><span class="d-cat cat-Fungal">Fungal</span></div>
+          <div class="d-chip"><span class="d-name">Darier's Disease</span><span class="d-cat cat-Genetic">Genetic</span></div>
+          <div class="d-chip"><span class="d-name">Epidermolysis Bullosa</span><span class="d-cat cat-Genetic">Genetic</span></div>
+          <div class="d-chip"><span class="d-name">Hailey-Hailey Disease</span><span class="d-cat cat-Genetic">Genetic</span></div>
+          <div class="d-chip"><span class="d-name">Neurofibromatosis</span><span class="d-cat cat-Genetic">Genetic</span></div>
+          <div class="d-chip"><span class="d-name">Papilomatosis Confl.</span><span class="d-cat cat-Dermatological">Dermatological</span></div>
+          <div class="d-chip"><span class="d-name">Porokeratosis Actinic</span><span class="d-cat cat-Dermatological">Dermatological</span></div>
+        </div>
+        <div class="sev-key" style="margin-top:14px;">
+          <div class="sev-item"><span class="sev-dot" style="background:var(--red)"></span>Critical — Melanoma</div>
+          <div class="sev-item"><span class="sev-dot" style="background:var(--orange)"></span>High — BCC, SCC, Epidermolysis Bullosa…</div>
+          <div class="sev-item"><span class="sev-dot" style="background:var(--tan)"></span>Medium — Psoriasis, Lupus, Leprosy…</div>
+          <div class="sev-item"><span class="sev-dot" style="background:var(--green)"></span>Low — Nevus, Tinea, Impetigo…</div>
+        </div>
+      </div>
+      <span class="slide-num">7 / 16</span>
+    </section>
+
+    <!-- ════════════════════  SLIDE 8 — TRAINING PIPELINE  ════════════════ -->
+    <section class="slide" id="s8">
+      <div class="slide-header">
+        <div class="slide-heading">Training Pipeline</div>
+        <div class="slide-sub">Full fine-tuning procedure from data to checkpoint</div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2" style="height:100%;gap:18px;">
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div class="card">
+              <div class="card-title">Dataset</div>
+              <ul class="feat-list" style="gap:6px;">
+                <li><span class="feat-icon fi-cyan">📁</span>Folder-per-class structure under <code style="color:var(--accent)">data/</code></li>
+                <li><span class="feat-icon fi-cyan">✂</span>80 / 10 / 10 train / val / test split (seed 42)</li>
+                <li><span class="feat-icon fi-cyan">🔢</span>31 classes, JPEG/PNG images at 224×224</li>
+              </ul>
+            </div>
+            <div class="card">
+              <div class="card-title">Training Augmentations</div>
+              <ul class="feat-list" style="gap:5px;font-size:12.5px;">
+                <li><span class="feat-icon fi-purple">→</span>RandomResizedCrop 224px (scale 0.7–1.0)</li>
+                <li><span class="feat-icon fi-purple">→</span>RandomHorizontalFlip (p=0.5)</li>
+                <li><span class="feat-icon fi-purple">→</span>RandomVerticalFlip (p=0.2)</li>
+                <li><span class="feat-icon fi-purple">→</span>RandomRotation ±20°</li>
+                <li><span class="feat-icon fi-purple">→</span>ColorJitter: brightness, contrast, saturation, hue</li>
+                <li><span class="feat-icon fi-purple">→</span>RandomGrayscale (p=0.05)</li>
+                <li><span class="feat-icon fi-purple">→</span>Normalize (ImageNet mean/std)</li>
+              </ul>
+            </div>
+            <div class="card">
+              <div class="card-title">Training Command</div>
+              <div class="code-block" style="font-size:12px;">python -m training.train \
+    --data-dir ./data</div>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div class="card">
+              <div class="card-title">Optimizer &amp; Scheduler</div>
+              <ul class="feat-list" style="gap:6px;font-size:12.5px;">
+                <li><span class="feat-icon fi-green">→</span><strong>AdamW</strong>: lr=5e-5, wd=0.01, β=(0.9, 0.999)</li>
+                <li><span class="feat-icon fi-green">→</span><strong>Linear LR</strong>: 10% warmup → linear decay to 0</li>
+                <li><span class="feat-icon fi-green">→</span><strong>Gradient clipping</strong>: max_norm=1.0</li>
+                <li><span class="feat-icon fi-green">→</span><strong>AMP</strong>: torch.cuda.amp.GradScaler (CUDA)</li>
+              </ul>
+            </div>
+            <div class="card">
+              <div class="card-title">Key Hyperparameters</div>
+              <div class="hp-grid">
+                <div class="hp-item"><span class="hp-key">Batch Size</span><span class="hp-val">32</span></div>
+                <div class="hp-item"><span class="hp-key">Grad Accum.</span><span class="hp-val">4 steps</span></div>
+                <div class="hp-item"><span class="hp-key">Eff. Batch</span><span class="hp-val">128</span></div>
+                <div class="hp-item"><span class="hp-key">Epochs</span><span class="hp-val">10</span></div>
+                <div class="hp-item"><span class="hp-key">Learning Rate</span><span class="hp-val">5e-5</span></div>
+                <div class="hp-item"><span class="hp-key">Seed</span><span class="hp-val">42</span></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-title">Checkpoint Strategy</div>
+              <ul class="feat-list" style="gap:6px;font-size:12.5px;">
+                <li><span class="feat-icon fi-orange">💾</span>Save best model when val_accuracy improves</li>
+                <li><span class="feat-icon fi-orange">📁</span>Stored via <code style="color:var(--accent)">model.save_pretrained()</code></li>
+                <li><span class="feat-icon fi-orange">📊</span>Logs every 50 global steps</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+      <span class="slide-num">8 / 16</span>
+    </section>
+
+    <!-- ════════════════════  SLIDE 9 — TRAINING RESULTS  ════════════════ -->
+    <section class="slide" id="s9">
+      <div class="slide-header">
+        <div class="slide-heading">Training Results</div>
+        <div class="slide-sub">Epoch-by-epoch loss and accuracy progression</div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2" style="height:100%;gap:20px;align-items:start;">
+          <div>
+            <table class="train-table">
+              <thead>
+                <tr>
+                  <th>Epoch</th>
+                  <th>Step</th>
+                  <th>Train Loss</th>
+                  <th>Val Loss</th>
+                  <th>Val Accuracy</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>1</td><td>282</td><td>0.9599</td><td>0.6866</td><td><div class="acc-bar-wrap"><div class="acc-bar-bg"><div class="acc-bar-fill" style="width:78.11%"></div></div><span class="acc-val">78.11%</span></div></td></tr>
+                <tr><td>2</td><td>565</td><td>0.6176</td><td>0.4806</td><td><div class="acc-bar-wrap"><div class="acc-bar-bg"><div class="acc-bar-fill" style="width:83.99%"></div></div><span class="acc-val">83.99%</span></div></td></tr>
+                <tr><td>3</td><td>847</td><td>0.4614</td><td>0.3092</td><td><div class="acc-bar-wrap"><div class="acc-bar-bg"><div class="acc-bar-fill" style="width:89.34%"></div></div><span class="acc-val">89.34%</span></div></td></tr>
+                <tr><td>4</td><td>1130</td><td>0.3976</td><td>0.2620</td><td><div class="acc-bar-wrap"><div class="acc-bar-bg"><div class="acc-bar-fill" style="width:91.41%"></div></div><span class="acc-val">91.41%</span></div></td></tr>
+                <tr><td>5</td><td>1412</td><td>0.3606</td><td>0.2514</td><td><div class="acc-bar-wrap"><div class="acc-bar-bg"><div class="acc-bar-fill" style="width:92.08%"></div></div><span class="acc-val">92.08%</span></div></td></tr>
+                <tr><td>6</td><td>1695</td><td>0.3075</td><td>0.1968</td><td><div class="acc-bar-wrap"><div class="acc-bar-bg"><div class="acc-bar-fill" style="width:93.20%"></div></div><span class="acc-val">93.20%</span></div></td></tr>
+                <tr><td>7</td><td>1977</td><td>0.2152</td><td>0.2004</td><td><div class="acc-bar-wrap"><div class="acc-bar-bg"><div class="acc-bar-fill" style="width:93.77%"></div></div><span class="acc-val">93.77%</span></div></td></tr>
+                <tr><td>8</td><td>2260</td><td>0.2194</td><td>0.1627</td><td><div class="acc-bar-wrap"><div class="acc-bar-bg"><div class="acc-bar-fill" style="width:94.42%"></div></div><span class="acc-val">94.42%</span></div></td></tr>
+                <tr><td>9</td><td>2542</td><td>0.1706</td><td>0.1449</td><td><div class="acc-bar-wrap"><div class="acc-bar-bg"><div class="acc-bar-fill" style="width:95.00%"></div></div><span class="acc-val">95.00%</span></div></td></tr>
+                <tr class="best"><td>★ 9.98</td><td>2820</td><td>0.1720</td><td>0.1321</td><td><div class="acc-bar-wrap"><div class="acc-bar-bg"><div class="acc-bar-fill" style="width:95.57%"></div></div><span class="acc-val">95.57%</span></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div class="grid-2" style="gap:10px;">
+              <div class="stat-box"><div class="stat-value" style="font-size:28px;">95.57%</div><div class="stat-label">Best Val Accuracy</div></div>
+              <div class="stat-box"><div class="stat-value" style="font-size:28px;">0.1321</div><div class="stat-label">Best Val Loss</div></div>
+              <div class="stat-box"><div class="stat-value" style="font-size:28px;">2820</div><div class="stat-label">Total Steps</div></div>
+              <div class="stat-box"><div class="stat-value" style="font-size:28px;">−83%</div><div class="stat-label">Loss Reduction</div></div>
+            </div>
+            <div class="card">
+              <div class="card-title">Observations</div>
+              <ul class="feat-list" style="gap:7px;font-size:13px;">
+                <li><span class="feat-icon fi-green">↑</span>Rapid convergence: 78% → 89% in first 3 epochs</li>
+                <li><span class="feat-icon fi-green">↑</span>Consistent improvement; no plateau before epoch 10</li>
+                <li><span class="feat-icon fi-cyan">≈</span>Epoch 7–8 train loss dip is normal with AMP</li>
+                <li><span class="feat-icon fi-purple">★</span>Best checkpoint saved at epoch 9.98 (step 2820)</li>
+              </ul>
+            </div>
+            <div class="card">
+              <div class="card-title">Framework Versions</div>
+              <div class="hp-grid">
+                <div class="hp-item"><span class="hp-key">Transformers</span><span class="hp-val">5.3.0</span></div>
+                <div class="hp-item"><span class="hp-key">PyTorch</span><span class="hp-val">2.10.0</span></div>
+                <div class="hp-item"><span class="hp-key">scikit-learn</span><span class="hp-val">1.8.0</span></div>
+                <div class="hp-item"><span class="hp-key">NumPy</span><span class="hp-val">2.x</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <span class="slide-num">9 / 16</span>
+    </section>
+
+    <!-- ════════════════════  SLIDE 10 — WEB INTERFACE  ══════════════════ -->
+    <section class="slide" id="s10">
+      <div class="slide-header">
+        <div class="slide-heading">Web Interface</div>
+        <div class="slide-sub">Three-page Flask application with dark glassmorphism design</div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-3" style="height:100%;gap:16px;align-items:start;">
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div class="card" style="border-color:rgba(124,58,237,.3)">
+              <div class="card-title" style="color:var(--primary)">Page 1 — Upload</div>
+              <div class="code-block" style="font-size:11px;margin-bottom:10px;">GET /</div>
+              <ul class="feat-list" style="gap:6px;font-size:12.5px;">
+                <li><span class="feat-icon fi-purple">🖱</span>Drag-and-drop upload area</li>
+                <li><span class="feat-icon fi-purple">👁</span>Live image preview on select</li>
+                <li><span class="feat-icon fi-purple">🔢</span>Top-K selector (3/5/7/10)</li>
+                <li><span class="feat-icon fi-purple">⚡</span>Animated submit button</li>
+                <li><span class="feat-icon fi-purple">✔</span>Client-side type validation</li>
+              </ul>
+            </div>
+            <div class="card">
+              <div class="card-title">Input Formats</div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;">
+                <span style="background:rgba(6,182,212,.1);border:1px solid rgba(6,182,212,.2);border-radius:5px;padding:3px 8px;font-size:11px;color:var(--accent)">JPEG</span>
+                <span style="background:rgba(6,182,212,.1);border:1px solid rgba(6,182,212,.2);border-radius:5px;padding:3px 8px;font-size:11px;color:var(--accent)">PNG</span>
+                <span style="background:rgba(6,182,212,.1);border:1px solid rgba(6,182,212,.2);border-radius:5px;padding:3px 8px;font-size:11px;color:var(--accent)">BMP</span>
+                <span style="background:rgba(6,182,212,.1);border:1px solid rgba(6,182,212,.2);border-radius:5px;padding:3px 8px;font-size:11px;color:var(--accent)">WEBP</span>
+                <span style="background:rgba(6,182,212,.1);border:1px solid rgba(6,182,212,.2);border-radius:5px;padding:3px 8px;font-size:11px;color:var(--accent)">TIFF</span>
+              </div>
+              <div style="margin-top:8px;font-size:12px;color:var(--muted);">Max size: <strong style="color:#fff;">16 MB</strong><br>Max dimension: <strong style="color:#fff;">4096px</strong> (auto-resize)</div>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div class="card" style="border-color:rgba(6,182,212,.3)">
+              <div class="card-title" style="color:var(--accent)">Page 2 — Results</div>
+              <div class="code-block" style="font-size:11px;margin-bottom:10px;">POST /predict</div>
+              <ul class="feat-list" style="gap:6px;font-size:12.5px;">
+                <li><span class="feat-icon fi-cyan">🏆</span>Top prediction highlighted as hero card</li>
+                <li><span class="feat-icon fi-cyan">📊</span>Confidence progress bars for each result</li>
+                <li><span class="feat-icon fi-cyan">🔴</span>Severity badge with colour coding</li>
+                <li><span class="feat-icon fi-cyan">📄</span>Disease description per prediction</li>
+                <li><span class="feat-icon fi-cyan">🖼</span>Uploaded image displayed inline (base64)</li>
+              </ul>
+            </div>
+            <div class="card">
+              <div class="card-title">Error Handling</div>
+              <ul class="feat-list" style="gap:5px;font-size:12px;">
+                <li><span class="feat-icon fi-orange">400</span>No file / empty filename</li>
+                <li><span class="feat-icon fi-orange">400</span>Unsupported type / corrupt image</li>
+                <li><span class="feat-icon fi-orange">413</span>File exceeds 16 MB</li>
+                <li><span class="feat-icon fi-orange">500</span>Inference error (user-friendly page)</li>
+              </ul>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div class="card" style="border-color:rgba(76,217,100,.3)">
+              <div class="card-title" style="color:var(--green)">Page 3 — About</div>
+              <div class="code-block" style="font-size:11px;margin-bottom:10px;">GET /about</div>
+              <ul class="feat-list" style="gap:6px;font-size:12.5px;">
+                <li><span class="feat-icon fi-green">🧠</span>Model architecture diagram</li>
+                <li><span class="feat-icon fi-green">📈</span>Full training results table</li>
+                <li><span class="feat-icon fi-green">⚙</span>All hyperparameters listed</li>
+                <li><span class="feat-icon fi-green">🔧</span>Framework versions + runtime device</li>
+                <li><span class="feat-icon fi-green">🏷</span>All 31 disease class chips</li>
+              </ul>
+            </div>
+            <div class="card">
+              <div class="card-title">UI Design</div>
+              <ul class="feat-list" style="gap:5px;font-size:12px;">
+                <li><span class="feat-icon fi-purple">🎨</span>Dark glassmorphism theme</li>
+                <li><span class="feat-icon fi-purple">📱</span>Responsive layout</li>
+                <li><span class="feat-icon fi-purple">✨</span>CSS animations on cards</li>
+                <li><span class="feat-icon fi-purple">🌓</span>Gradient accents throughout</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+      <span class="slide-num">10 / 16</span>
+    </section>
+
+    <!-- ════════════════════  SLIDE 11 — REST API  ════════════════════════ -->
+    <section class="slide" id="s11">
+      <div class="slide-header">
+        <div class="slide-heading">REST API</div>
+        <div class="slide-sub">Programmatic access for integration into any application</div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2" style="height:100%;gap:18px;">
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div class="card">
+              <div class="card-title">All Endpoints</div>
+              <table class="route-table">
+                <thead><tr><th>Method</th><th>URL</th><th>Description</th></tr></thead>
+                <tbody>
+                  <tr><td><span class="method-badge m-get">GET</span></td><td class="url-code">/</td><td class="route-desc">Upload page (web UI)</td></tr>
+                  <tr><td><span class="method-badge m-post">POST</span></td><td class="url-code">/predict</td><td class="route-desc">Web inference → HTML results</td></tr>
+                  <tr><td><span class="method-badge m-get">GET</span></td><td class="url-code">/about</td><td class="route-desc">Model &amp; training info</td></tr>
+                  <tr><td><span class="method-badge m-post">POST</span></td><td class="url-code">/api/predict</td><td class="route-desc">JSON REST API</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="card">
+              <div class="card-title">Request — cURL example</div>
+              <div class="code-block" style="font-size:11.5px;">curl -X POST \
+  "http://127.0.0.1:5000<span class="code-kw">/api/predict</span>?top_k=<span class="code-num">5</span>" \
+  -F <span class="code-str">"file=@skin_image.jpg"</span></div>
+            </div>
+            <div class="card">
+              <div class="card-title">Query Parameters</div>
+              <div class="hp-grid" style="grid-template-columns:1fr;">
+                <div class="hp-item">
+                  <span class="hp-key">top_k <span style="font-size:10px;color:#6b7280;">(int, default 5)</span></span>
+                  <span class="hp-val">Number of predictions returned (1–31)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div class="card">
+              <div class="card-title">Success Response — 200 OK</div>
+              <div class="code-block" style="font-size:11px;">{
+  <span class="code-str">"status"</span>: <span class="code-str">"success"</span>,
+  <span class="code-str">"predictions"</span>: [
+    {
+      <span class="code-str">"rank"</span>: <span class="code-num">1</span>,
+      <span class="code-str">"class_name"</span>: <span class="code-str">"Melanoma"</span>,
+      <span class="code-str">"confidence"</span>: <span class="code-num">87.43</span>,
+      <span class="code-str">"category"</span>: <span class="code-str">"Malignant"</span>,
+      <span class="code-str">"severity"</span>: <span class="code-str">"Critical"</span>,
+      <span class="code-str">"severity_color"</span>: <span class="code-str">"#ff2d55"</span>,
+      <span class="code-str">"description"</span>: <span class="code-str">"Dangerous..."</span>
+    }
+  ]
+}</div>
+            </div>
+            <div class="card">
+              <div class="card-title">Error Responses</div>
+              <table class="route-table" style="font-size:12px;">
+                <thead><tr><th>Code</th><th>Reason</th></tr></thead>
+                <tbody>
+                  <tr><td style="color:var(--orange);font-weight:700;">400</td><td class="route-desc">No file / unsupported format / corrupt image</td></tr>
+                  <tr><td style="color:var(--red);font-weight:700;">500</td><td class="route-desc">Internal model inference failure</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+      <span class="slide-num">11 / 16</span>
+    </section>
+
+    <!-- ════════════════════  SLIDE 12 — TESTING  ════════════════════════ -->
+    <section class="slide" id="s12">
+      <div class="slide-header">
+        <div class="slide-heading">Test Suite</div>
+        <div class="slide-sub">21 automated tests covering unit and integration scenarios</div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2" style="height:100%;gap:18px;">
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div class="card">
+              <div class="card-title">test_predictor.py — 9 Unit Tests</div>
+              <div class="test-row"><span>Returns a list</span><span class="test-pass">PASS</span></div>
+              <div class="test-row"><span>Top-K length respected</span><span class="test-pass">PASS</span></div>
+              <div class="test-row"><span>Result has all required keys</span><span class="test-pass">PASS</span></div>
+              <div class="test-row"><span>class_name in CLASS_NAMES</span><span class="test-pass">PASS</span></div>
+              <div class="test-row"><span>Confidence 0–100%</span><span class="test-pass">PASS</span></div>
+              <div class="test-row"><span>Confidence sum ≈ 100%</span><span class="test-pass">PASS</span></div>
+              <div class="test-row"><span>Results descending order</span><span class="test-pass">PASS</span></div>
+              <div class="test-row"><span>Rank starts at 1</span><span class="test-pass">PASS</span></div>
+              <div class="test-row"><span>RGBA input handled</span><span class="test-pass">PASS</span></div>
+            </div>
+            <div class="card">
+              <div class="card-title">Run Tests</div>
+              <div class="code-block" style="font-size:12px;">pytest tests/ -v
+
+<span class="code-comment"># Run individual files</span>
+pytest tests/test_predictor.py -v
+pytest tests/test_routes.py -v</div>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div class="card">
+              <div class="card-title">test_routes.py — 12 Integration Tests</div>
+              <div class="test-row"><span>GET / returns 200</span><span class="test-pass">PASS</span></div>
+              <div class="test-row"><span>Upload form present in HTML</span><span class="test-pass">PASS</span></div>
+              <div class="test-row"><span>DermAI brand in response</span><span class="test-pass">PASS</span></div>
+              <div class="test-row"><span>GET /about returns 200</span><span class="test-pass">PASS</span></div>
+              <div class="test-row"><span>/about has 95.57 and DINOv2</span><span class="test-pass">PASS</span></div>
+              <div class="test-row"><span>POST /predict no file → 400</span><span class="test-pass">PASS</span></div>
+              <div class="test-row"><span>POST /predict empty name → 400</span><span class="test-pass">PASS</span></div>
+              <div class="test-row"><span>POST /predict .txt → 400</span><span class="test-pass">PASS</span></div>
+              <div class="test-row"><span>POST /predict JPEG → 200</span><span class="test-pass">PASS</span></div>
+              <div class="test-row"><span>Result page has confidence</span><span class="test-pass">PASS</span></div>
+              <div class="test-row"><span>API no file → 400 + JSON error</span><span class="test-pass">PASS</span></div>
+              <div class="test-row"><span>API valid image → 5 predictions</span><span class="test-pass">PASS</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <span class="slide-num">12 / 16</span>
+    </section>
+
+    <!-- ════════════════════  SLIDE 13 — SETUP  ══════════════════════════ -->
+    <section class="slide" id="s13">
+      <div class="slide-header">
+        <div class="slide-heading">Setup &amp; Installation</div>
+        <div class="slide-sub">Get DermAI running in under 5 minutes</div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2" style="height:100%;gap:18px;">
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div class="card">
+              <div class="card-title">Step-by-Step</div>
+              <div class="step-list">
+                <div class="step-item">
+                  <div class="step-num">1</div>
+                  <div class="step-content">
+                    <div class="step-title">Clone / Download the project</div>
+                    <div class="step-desc">Place all files under <code style="color:var(--accent)">Skin_Disease_Detection/</code></div>
+                  </div>
+                </div>
+                <div class="step-item">
+                  <div class="step-num">2</div>
+                  <div class="step-content">
+                    <div class="step-title">Create a virtual environment</div>
+                    <div class="code-block" style="font-size:11px;margin-top:5px;">python -m venv venv
+venv\Scripts\activate   <span class="code-comment"># Windows</span>
+source venv/bin/activate <span class="code-comment"># Linux/Mac</span></div>
+                  </div>
+                </div>
+                <div class="step-item">
+                  <div class="step-num">3</div>
+                  <div class="step-content">
+                    <div class="step-title">Install dependencies</div>
+                    <div class="code-block" style="font-size:11px;margin-top:5px;">pip install -r requirements.txt</div>
+                  </div>
+                </div>
+                <div class="step-item">
+                  <div class="step-num">4</div>
+                  <div class="step-content">
+                    <div class="step-title">Confirm model files exist</div>
+                    <div class="step-desc">
+                      <code style="color:var(--accent)">checkpoints/dinov2-skin-disease/</code> must contain<br>
+                      <code style="color:var(--muted)">config.json  model.safetensors  preprocessor_config.json</code>
+                    </div>
+                  </div>
+                </div>
+                <div class="step-item">
+                  <div class="step-num">5</div>
+                  <div class="step-content">
+                    <div class="step-title">Run the application</div>
+                    <div class="code-block" style="font-size:11px;margin-top:5px;">python run.py</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div class="card">
+              <div class="card-title">Access Points</div>
+              <div class="hp-grid" style="grid-template-columns:1fr;">
+                <div class="hp-item"><span class="hp-key">Web UI</span><span class="hp-val">http://127.0.0.1:5000</span></div>
+                <div class="hp-item"><span class="hp-key">Network</span><span class="hp-val">http://0.0.0.0:5000</span></div>
+                <div class="hp-item"><span class="hp-key">REST API</span><span class="hp-val">POST /api/predict</span></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-title">Production with Gunicorn</div>
+              <div class="code-block" style="font-size:11.5px;">pip install gunicorn
+gunicorn -w 1 -b 0.0.0.0:5000 run:app
+
+<span class="code-comment"># -w 1 = single worker so model</span>
+<span class="code-comment"># is only loaded into memory once</span></div>
+            </div>
+            <div class="card">
+              <div class="card-title">Runtime Requirements</div>
+              <ul class="feat-list" style="font-size:13px;gap:7px;">
+                <li><span class="feat-icon fi-green">✓</span>Python 3.10+</li>
+                <li><span class="feat-icon fi-green">✓</span>~500 MB disk (model weights)</li>
+                <li><span class="feat-icon fi-green">✓</span>~1 GB RAM (CPU inference)</li>
+                <li><span class="feat-icon fi-green">✓</span>No GPU required (CUDA optional)</li>
+                <li><span class="feat-icon fi-green">✓</span>No internet at runtime</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+      <span class="slide-num">13 / 16</span>
+    </section>
+
+    <!-- ════════════════════  SLIDE 14 — RETRAINING  ═════════════════════ -->
+    <section class="slide" id="s14">
+      <div class="slide-header">
+        <div class="slide-heading">Re-training &amp; Evaluation</div>
+        <div class="slide-sub">Extend or retrain the model on your own dataset</div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2" style="height:100%;gap:18px;">
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div class="card">
+              <div class="card-title">Dataset Structure Required</div>
+              <div class="code-block" style="font-size:12px;">data/
+├── <span class="code-kw">Melanoma/</span>
+│   ├── img_001.jpg
+│   └── img_002.jpg
+├── <span class="code-kw">Psoriasis/</span>
+│   └── img_001.jpg
+└── <span class="code-comment">... (one folder per class)</span>
+
+<span class="code-comment"># Folder names must match CLASS_NAMES</span>
+<span class="code-comment"># exactly (case sensitive)</span></div>
+            </div>
+            <div class="card">
+              <div class="card-title">Run Training</div>
+              <div class="code-block" style="font-size:12px;">python -m training.train \
+    --data-dir ./data
+
+<span class="code-comment"># Best checkpoint saved to:</span>
+<span class="code-comment"># checkpoints/best_model/</span></div>
+            </div>
+            <div class="card">
+              <div class="card-title">Deploy New Weights</div>
+              <div class="code-block" style="font-size:12px;"><span class="code-comment"># Copy best model → inference dir</span>
+xcopy /E /Y checkpoints\best_model\* ^
+       checkpoints\dinov2-skin-disease\
+
+<span class="code-comment"># Restart Flask app to load new weights</span>
+python run.py</div>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div class="card">
+              <div class="card-title">Evaluation Script</div>
+              <div class="code-block" style="font-size:12px;">python -m training.evaluate \
+  --model-dir checkpoints/dinov2-skin-disease \
+  --data-dir  data/ \
+  --split     test</div>
+            </div>
+            <div class="card">
+              <div class="card-title">Evaluation Outputs</div>
+              <ul class="feat-list" style="gap:7px;font-size:13px;">
+                <li><span class="feat-icon fi-green">📊</span>Overall test accuracy</li>
+                <li><span class="feat-icon fi-green">📋</span>Per-class precision, recall, F1-score</li>
+                <li><span class="feat-icon fi-green">🔲</span>31×31 confusion matrix</li>
+              </ul>
+            </div>
+            <div class="card">
+              <div class="card-title">SkinDiseaseDataset</div>
+              <ul class="feat-list" style="gap:7px;font-size:13px;">
+                <li><span class="feat-icon fi-cyan">→</span>Custom <code style="color:var(--accent)">torch.utils.data.Dataset</code></li>
+                <li><span class="feat-icon fi-cyan">→</span>Glob-based image discovery (jpg/png)</li>
+                <li><span class="feat-icon fi-cyan">→</span>Reproducible random_split with Generator</li>
+                <li><span class="feat-icon fi-cyan">→</span>Separate augmentation pipelines per split</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+      <span class="slide-num">14 / 16</span>
+    </section>
+
+    <!-- ════════════════════  SLIDE 15 — SUMMARY  ════════════════════════ -->
+    <section class="slide" id="s15">
+      <div class="slide-header">
+        <div class="slide-heading">Summary</div>
+        <div class="slide-sub">Everything DermAI delivers in one view</div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-3" style="height:100%;gap:16px;">
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div class="card" style="border-color:rgba(124,58,237,.3)">
+              <div class="card-title" style="color:var(--primary)">ML Model</div>
+              <ul class="feat-list" style="gap:7px;font-size:13px;">
+                <li><span class="feat-icon fi-purple">→</span>DINOv2-Base Vision Transformer</li>
+                <li><span class="feat-icon fi-purple">→</span>86M parameters fine-tuned</li>
+                <li><span class="feat-icon fi-purple">→</span>31-class skin disease classifier</li>
+                <li><span class="feat-icon fi-purple">→</span>95.57% validation accuracy</li>
+                <li><span class="feat-icon fi-purple">→</span>Fully offline (local weights)</li>
+                <li><span class="feat-icon fi-purple">→</span>CUDA / MPS / CPU device auto-select</li>
+              </ul>
+            </div>
+            <div class="stat-box"><div class="stat-value">95.57%</div><div class="stat-label">Validation Accuracy</div></div>
+            <div class="stat-box"><div class="stat-value">31</div><div class="stat-label">Disease Classes</div></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div class="card" style="border-color:rgba(6,182,212,.3)">
+              <div class="card-title" style="color:var(--accent)">Application</div>
+              <ul class="feat-list" style="gap:7px;font-size:13px;">
+                <li><span class="feat-icon fi-cyan">→</span>Flask web interface (3 pages)</li>
+                <li><span class="feat-icon fi-cyan">→</span>REST JSON API endpoint</li>
+                <li><span class="feat-icon fi-cyan">→</span>Drag-and-drop upload UI</li>
+                <li><span class="feat-icon fi-cyan">→</span>Top-K confidence results</li>
+                <li><span class="feat-icon fi-cyan">→</span>Severity colour-coding</li>
+                <li><span class="feat-icon fi-cyan">→</span>Graceful error handling (400/413/500)</li>
+              </ul>
+            </div>
+            <div class="stat-box"><div class="stat-value">4</div><div class="stat-label">API Endpoints</div></div>
+            <div class="stat-box"><div class="stat-value">0</div><div class="stat-label">Network Calls at Runtime</div></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div class="card" style="border-color:rgba(76,217,100,.3)">
+              <div class="card-title" style="color:var(--green)">Engineering</div>
+              <ul class="feat-list" style="gap:7px;font-size:13px;">
+                <li><span class="feat-icon fi-green">→</span>App factory + Blueprint pattern</li>
+                <li><span class="feat-icon fi-green">→</span>Thread-safe singleton model loader</li>
+                <li><span class="feat-icon fi-green">→</span>Reusable training + eval pipeline</li>
+                <li><span class="feat-icon fi-green">→</span>21-test pytest suite</li>
+                <li><span class="feat-icon fi-green">→</span>Pinned requirements.txt</li>
+                <li><span class="feat-icon fi-green">→</span>Full README documentation</li>
+              </ul>
+            </div>
+            <div class="stat-box"><div class="stat-value">21</div><div class="stat-label">Automated Tests</div></div>
+            <div class="stat-box"><div class="stat-value">10</div><div class="stat-label">Training Epochs</div></div>
+          </div>
+        </div>
+      </div>
+      <span class="slide-num">15 / 16</span>
+    </section>
+
+    <!-- ════════════════════  SLIDE 16 — DISCLAIMER  ═════════════════════ -->
+    <section class="slide slide-title-screen" id="s16">
+      <div class="title-badge" style="background:rgba(255,45,85,.15);border-color:rgba(255,45,85,.3);color:#fca5a5;">Important Notice</div>
+      <div style="font-size:40px;font-weight:800;
+           background:linear-gradient(135deg,#fff 40%,#ff2d55);
+           -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+           text-align:center;">Medical Disclaimer</div>
+      <div class="disclaimer-box" style="max-width:800px;text-align:left;">
+        <strong style="display:block;margin-bottom:8px;color:#fca5a5;font-size:16px;">⚠ For Educational &amp; Research Purposes Only</strong>
+        DermAI is not a certified medical device and must not be used as a substitute for professional medical diagnosis, advice, or treatment.
+        Predictions produced by this system may be incorrect.
+        <br><br>
+        Always consult a qualified dermatologist or licensed healthcare provider for any skin condition or health concern.
+      </div>
+      <div class="title-meta" style="margin-top:20px;">
+        <div class="title-chip"><span class="chip-dot green"></span>DermAI v1.0</div>
+        <div class="title-chip"><span class="chip-dot purple"></span>Built with PyTorch + Flask</div>
+        <div class="title-chip"><span class="chip-dot cyan"></span>DINOv2 Vision Transformer</div>
+      </div>
+      <div style="font-size:13px;color:var(--muted);margin-top:8px;">
+        Use <strong style="color:#fff;">← →</strong> arrow keys or the buttons above to navigate &nbsp;|&nbsp; Click <strong style="color:#fff;">Export PDF</strong> to save all slides
+      </div>
+      <span class="slide-num">16 / 16</span>
+    </section>
+
+  </div><!-- /viewport -->
+</div><!-- /deck -->
+
+<div id="progress-bar"></div>
+
+<!-- ── JavaScript ────────────────────────────────────────────────────────────── -->
+<script>
+  const TOTAL = 16;
+  let current = 1;
+
+  function showSlide(n) {
+    const prev = document.getElementById('s' + current);
+    if (prev) prev.classList.remove('active');
+    current = n;
+    const next = document.getElementById('s' + current);
+    if (next) next.classList.add('active');
+
+    document.getElementById('slide-counter').textContent = current + ' / ' + TOTAL;
+    document.getElementById('btn-prev').disabled = current === 1;
+    document.getElementById('btn-next').disabled = current === TOTAL;
+
+    const pct = ((current - 1) / (TOTAL - 1)) * 100;
+    document.getElementById('progress-bar').style.width = pct + '%';
+  }
+
+  function changeSlide(dir) {
+    const n = current + dir;
+    if (n >= 1 && n <= TOTAL) showSlide(n);
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') changeSlide(1);
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   changeSlide(-1);
+  });
+
+  function exportPDF() {
+    window.print();
+  }
+
+  // Init
+  showSlide(1);
+</script>
+</body>
+</html>

@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}DermAI — About the Model{% endblock %}
+
+{% block content %}
+<section class="about-section">
+
+  <div class="about-header">
+    <h1 class="about-title">About <span class="gradient-text">DermAI</span></h1>
+    <p class="about-subtitle">
+      A production-ready skin disease detection system powered by our custom
+      fine-tuned DINOv2 Vision Transformer.
+    </p>
+  </div>
+
+  <div class="about-grid">
+
+    <!-- Model Card -->
+    <div class="card about-card">
+      <h2 class="about-card-title">
+        <span class="card-icon">🧠</span> Model Architecture
+      </h2>
+      <p class="about-card-text">
+        DermAI is built on <strong>DINOv2-Base</strong>, a Vision Transformer architecture pre-trained
+        on large-scale image data using self-supervised DINO distillation. We fine-tuned and replaced
+        the classification head with a linear layer mapping 768-dimensional features to
+        <strong>31 skin disease classes</strong>.
+      </p>
+      <div class="arch-diagram">
+        <div class="arch-node arch-node-input">Image Input<br><small>224 × 224 px</small></div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-node arch-node-patch">Patch Embedding<br><small>196 patches</small></div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-node arch-node-transformer">DINOv2<br><small>12 Transformer Layers</small></div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-node arch-node-head">Classifier<br><small>31 classes</small></div>
+      </div>
+    </div>
+
+    <!-- Training Results Card -->
+    <div class="card about-card">
+      <h2 class="about-card-title">
+        <span class="card-icon">📈</span> Training Results
+      </h2>
+      <p class="about-card-text">
+        Fine-tuned for <strong>10 epochs</strong> on a dataset of 31 skin disease categories,
+        achieving <strong>95.57% validation accuracy</strong>.
+      </p>
+      <div class="training-table-wrap">
+        <table class="training-table">
+          <thead>
+            <tr>
+              <th>Epoch</th>
+              <th>Step</th>
+              <th>Train Loss</th>
+              <th>Val Loss</th>
+              <th>Val Acc</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>1</td><td>282</td><td>0.9599</td><td>0.6866</td><td>78.11%</td></tr>
+            <tr><td>2</td><td>565</td><td>0.6176</td><td>0.4806</td><td>83.99%</td></tr>
+            <tr><td>3</td><td>847</td><td>0.4614</td><td>0.3092</td><td>89.34%</td></tr>
+            <tr><td>4</td><td>1130</td><td>0.3976</td><td>0.2620</td><td>91.41%</td></tr>
+            <tr><td>5</td><td>1412</td><td>0.3606</td><td>0.2514</td><td>92.08%</td></tr>
+            <tr><td>6</td><td>1695</td><td>0.3075</td><td>0.1968</td><td>93.20%</td></tr>
+            <tr><td>7</td><td>1977</td><td>0.2152</td><td>0.2004</td><td>93.77%</td></tr>
+            <tr><td>8</td><td>2260</td><td>0.2194</td><td>0.1627</td><td>94.42%</td></tr>
+            <tr><td>9</td><td>2542</td><td>0.1706</td><td>0.1449</td><td>95.00%</td></tr>
+            <tr class="best-row"><td>9.98</td><td>2820</td><td>0.1720</td><td>0.1321</td><td><strong>95.57%</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Hyperparameters Card -->
+    <div class="card about-card">
+      <h2 class="about-card-title">
+        <span class="card-icon">⚙️</span> Training Hyperparameters
+      </h2>
+      <div class="hp-grid">
+        <div class="hp-item"><span class="hp-key">Learning Rate</span><span class="hp-val mono">5e-05</span></div>
+        <div class="hp-item"><span class="hp-key">Train Batch Size</span><span class="hp-val mono">32</span></div>
+        <div class="hp-item"><span class="hp-key">Eval Batch Size</span><span class="hp-val mono">32</span></div>
+        <div class="hp-item"><span class="hp-key">Seed</span><span class="hp-val mono">42</span></div>
+        <div class="hp-item"><span class="hp-key">Gradient Accum. Steps</span><span class="hp-val mono">4</span></div>
+        <div class="hp-item"><span class="hp-key">Effective Batch Size</span><span class="hp-val mono">128</span></div>
+        <div class="hp-item"><span class="hp-key">Optimizer</span><span class="hp-val mono">AdamW</span></div>
+        <div class="hp-item"><span class="hp-key">Adam β₁, β₂</span><span class="hp-val mono">0.9, 0.999</span></div>
+        <div class="hp-item"><span class="hp-key">Adam ε</span><span class="hp-val mono">1e-08</span></div>
+        <div class="hp-item"><span class="hp-key">LR Scheduler</span><span class="hp-val mono">Linear</span></div>
+        <div class="hp-item"><span class="hp-key">Warmup Ratio</span><span class="hp-val mono">10%</span></div>
+        <div class="hp-item"><span class="hp-key">Epochs</span><span class="hp-val mono">10</span></div>
+      </div>
+    </div>
+
+    <!-- Framework Card -->
+    <div class="card about-card">
+      <h2 class="about-card-title">
+        <span class="card-icon">🔧</span> Framework Versions
+      </h2>
+      <div class="fw-list">
+        <div class="fw-item">
+          <span class="fw-name">Transformers</span>
+          <span class="version-badge">v5.3.0</span>
+        </div>
+        <div class="fw-item">
+          <span class="fw-name">PyTorch</span>
+          <span class="version-badge">v2.10.0</span>
+        </div>
+        <div class="fw-item">
+          <span class="fw-name">Flask</span>
+          <span class="version-badge">v3.x</span>
+        </div>
+        <div class="fw-item">
+          <span class="fw-name">Pillow</span>
+          <span class="version-badge">v12.x</span>
+        </div>
+        <div class="fw-item">
+          <span class="fw-name">NumPy</span>
+          <span class="version-badge">v2.x</span>
+        </div>
+        <div class="fw-item">
+          <span class="fw-name">scikit-learn</span>
+          <span class="version-badge">v1.8.0</span>
+        </div>
+      </div>
+
+      <div class="model-device-info">
+        <div class="device-row">
+          <span class="device-key">Inference Device</span>
+          <span class="device-val">{{ model_info.device | upper }}</span>
+        </div>
+        <div class="device-row">
+          <span class="device-key">Base Model</span>
+          <span class="device-val">{{ model_info.base_architecture }}</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Disease Classes -->
+  <div class="card classes-card">
+    <h2 class="about-card-title">
+      <span class="card-icon">🏷️</span> Detectable Disease Classes (31)
+    </h2>
+    <div class="classes-grid">
+      {% set classes = [
+        ('Basal Cell Carcinoma','Malignant'),('Darier\'s Disease','Genetic'),
+        ('Epidermolysis Bullosa Pruriginosa','Genetic'),('Hailey-Hailey Disease','Genetic'),
+        ('Herpes Simplex','Viral'),('Impetigo','Bacterial'),('Larva Migrans','Parasitic'),
+        ('Leprosy Borderline','Bacterial'),('Leprosy Lepromatous','Bacterial'),
+        ('Leprosy Tuberculoid','Bacterial'),('Lichen Planus','Inflammatory'),
+        ('Lupus Erythematosus Chronicus Discoides','Autoimmune'),('Melanoma','Malignant'),
+        ('Molluscum Contagiosum','Viral'),('Mycosis Fungoides','Malignant'),
+        ('Neurofibromatosis','Genetic'),('Papilomatosis Confluentes And Reticulate','Dermatological'),
+        ('Pediculosis Capitis','Parasitic'),('Pityriasis Rosea','Inflammatory'),
+        ('Porokeratosis Actinic','Dermatological'),('Psoriasis','Autoimmune'),
+        ('Tinea Corporis','Fungal'),('Tinea Nigra','Fungal'),('Tungiasis','Parasitic'),
+        ('Actinic Keratosis','Premalignant'),('Dermatofibroma','Benign'),('Nevus','Benign'),
+        ('Pigmented Benign Keratosis','Benign'),('Seborrheic Keratosis','Benign'),
+        ('Squamous Cell Carcinoma','Malignant'),('Vascular Lesion','Vascular')
+      ] %}
+      {% for name, cat in classes %}
+      <div class="class-chip">
+        <span class="class-name">{{ name }}</span>
+        <span class="class-cat">{{ cat }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+</section>
+{% endblock %}
