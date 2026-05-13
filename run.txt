@@ -1,0 +1,233 @@
+========================================================
+  DermAI - Skin Disease Detection
+  Complete Setup & Running Guide
+========================================================
+
+PREREQUISITES
+-------------
+- Python 3.10 or higher  (check: python --version)
+- pip                    (check: pip --version)
+- Git                    (for cloning)
+- ~2 GB free disk space  (model weights + dependencies)
+- Internet connection    (only for first-time dependency install)
+
+
+========================================================
+  STEP 1 — Navigate to the Project Directory
+========================================================
+
+  cd c:\Shoyeb\skin-desease-detection
+
+  (Replace the path with wherever you placed the project.)
+
+
+========================================================
+  STEP 2 — Create a Virtual Environment
+========================================================
+
+  Windows (PowerShell / CMD):
+    python -m venv venv
+    venv\Scripts\activate
+
+  macOS / Linux:
+    python -m venv venv
+    source venv/bin/activate
+
+  You should see (venv) in your terminal prompt after activation.
+
+
+========================================================
+  STEP 3 — Install Dependencies
+========================================================
+
+  pip install -r requirements.txt
+
+  NOTE: PyTorch CPU wheels are fetched from a separate index
+  (download.pytorch.org). This is handled automatically by the
+  --extra-index-url directive already present in requirements.txt.
+  The download may take a few minutes on first run.
+
+
+========================================================
+  STEP 4 — Verify Model Files Are in Place
+========================================================
+
+  The following three files MUST exist before starting:
+
+    checkpoints\dinov2-skin-disease\config.json
+    checkpoints\dinov2-skin-disease\model.safetensors
+    checkpoints\dinov2-skin-disease\preprocessor_config.json
+
+  If the model files are missing, run the download script:
+    python download_model.py
+
+  Or manually download from Hugging Face and place the files
+  in the checkpoints\dinov2-skin-disease\ directory.
+
+
+========================================================
+  STEP 5 — Run the Application
+========================================================
+
+  python run.py
+
+  Expected output on startup:
+    * Loading DermAI model from: checkpoints/dinov2-skin-disease
+    * Model ready on device: cpu   (or cuda / mps if available)
+    * Running on http://0.0.0.0:5000
+
+  Then open your browser at:
+    http://127.0.0.1:5000
+
+
+========================================================
+  STEP 6 — Using the Web Interface
+========================================================
+
+  1. Open  http://127.0.0.1:5000  in any modern browser
+  2. Drag and drop a skin image onto the upload area
+     OR click "Browse" and select a file
+  3. Choose how many predictions to show (1 / 3 / 5 / 7 / 10)
+  4. Click "Analyze Image"
+  5. View ranked predictions with confidence scores and severity
+
+
+========================================================
+  USING THE REST API
+========================================================
+
+  Endpoint: POST /api/predict
+
+  Example with curl:
+    curl -X POST "http://127.0.0.1:5000/api/predict?top_k=5" \
+         -F "file=@C:\path\to\your\skin_image.jpg"
+
+  Returns JSON:
+    {
+      "status": "success",
+      "predictions": [
+        {
+          "rank": 1,
+          "class_name": "Melanoma",
+          "confidence": 87.43,
+          "category": "Malignant",
+          "severity": "Critical",
+          "severity_color": "#ff2d55",
+          "description": "..."
+        },
+        ...
+      ]
+    }
+
+  Query Parameters:
+    top_k  (integer, default 5)  — number of predictions to return
+
+
+========================================================
+  RUNNING TESTS
+========================================================
+
+  Make sure the virtual environment is active, then:
+
+    pytest tests/ -v
+
+  Run only unit tests (predictor):
+    pytest tests/test_predictor.py -v
+
+  Run only integration tests (routes):
+    pytest tests/test_routes.py -v
+
+  Expected: 21 tests pass (9 unit + 12 integration)
+
+
+========================================================
+  PRODUCTION DEPLOYMENT (Gunicorn — Linux/Mac)
+========================================================
+
+  pip install gunicorn
+
+  gunicorn -w 1 -b 0.0.0.0:5000 run:app
+
+  IMPORTANT: Use -w 1 (single worker) so the model is only
+  loaded once and does not duplicate in RAM.
+
+
+========================================================
+  ACCEPTED IMAGE FORMATS & LIMITS
+========================================================
+
+  Formats  : .jpg  .jpeg  .png  .bmp  .webp  .tiff
+  Max size : 16 MB
+  Auto-resize: images larger than 4096 px on any side are
+               downscaled automatically using Lanczos resampling
+
+
+========================================================
+  TROUBLESHOOTING
+========================================================
+
+  Problem : "Model not found" error on startup
+  Fix     : Ensure all 3 files exist in checkpoints\dinov2-skin-disease\
+            Run: python download_model.py
+
+  Problem : "No module named flask" or similar import error
+  Fix     : Make sure venv is activated  (venv\Scripts\activate)
+            Re-run: pip install -r requirements.txt
+
+  Problem : Port 5000 already in use
+  Fix     : Change port in run.py  →  port=5001  (or any free port)
+            Or kill the existing process using that port
+
+  Problem : Slow inference / high CPU usage
+  Fix     : This is expected on CPU-only mode. A CUDA GPU will
+            provide 10-20x faster inference automatically.
+
+  Problem : File upload rejected
+  Fix     : Check the file is a valid image format listed above
+            and is under 16 MB
+
+
+========================================================
+  DIRECTORY STRUCTURE
+========================================================
+
+  skin-desease-detection/
+  ├── app/                  Flask web application
+  │   ├── __init__.py       App factory (pre-loads model)
+  │   ├── routes.py         URL routes and error handlers
+  │   └── utils.py          Image validation and encoding
+  ├── model/                Model core
+  │   ├── class_names.py    31 class labels + metadata
+  │   ├── model_loader.py   Thread-safe singleton loader
+  │   └── predictor.py      Inference pipeline
+  ├── training/             Training pipeline
+  │   ├── config.py         Hyperparameters and results
+  │   ├── dataset.py        Dataset + DataLoader builder
+  │   ├── train.py          Fine-tuning script
+  │   └── evaluate.py       Evaluation and reporting
+  ├── templates/            HTML templates (Jinja2)
+  ├── static/               CSS + JavaScript
+  ├── tests/                21-test pytest suite
+  ├── checkpoints/          Saved model weights (local)
+  │   └── dinov2-skin-disease/
+  │       ├── config.json
+  │       ├── model.safetensors
+  │       └── preprocessor_config.json
+  ├── requirements.txt      Pinned dependencies
+  └── run.py                Application entry point
+
+
+========================================================
+  QUICK START SUMMARY (copy-paste)
+========================================================
+
+  cd c:\Shoyeb\skin-desease-detection
+  python -m venv venv
+  venv\Scripts\activate
+  pip install -r requirements.txt
+  python run.py
+  :: Open http://127.0.0.1:5000
+
+========================================================
+  END OF GUIDE
+========================================================

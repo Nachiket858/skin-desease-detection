@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DermAI — Project Overview</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Georgia', 'Times New Roman', serif;
+      background: #f9f8f5;
+      color: #1a1a1a;
+      line-height: 1.8;
+      font-size: 16px;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      color: #fff;
+      text-align: center;
+      padding: 56px 24px 48px;
+    }
+    header .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 20px;
+      padding: 4px 16px;
+      font-size: 13px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 20px;
+    }
+    header h1 {
+      font-size: 2.8rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      margin-bottom: 12px;
+    }
+    header .subtitle {
+      font-size: 1.15rem;
+      opacity: 0.85;
+      max-width: 680px;
+      margin: 0 auto 28px;
+    }
+    .stat-row {
+      display: flex;
+      justify-content: center;
+      gap: 32px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+    .stat-item {
+      text-align: center;
+    }
+    .stat-item .val {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #7eb8f7;
+    }
+    .stat-item .lbl {
+      font-size: 0.78rem;
+      opacity: 0.75;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    /* ── Layout ── */
+    main {
+      max-width: 900px;
+      margin: 48px auto;
+      padding: 0 24px;
+    }
+
+    /* ── Section ── */
+    section {
+      margin-bottom: 52px;
+    }
+    h2 {
+      font-size: 1.5rem;
+      color: #0f3460;
+      border-bottom: 3px solid #0f3460;
+      padding-bottom: 8px;
+      margin-bottom: 20px;
+    }
+    h3 {
+      font-size: 1.1rem;
+      color: #16213e;
+      margin: 24px 0 10px;
+    }
+    p {
+      margin-bottom: 14px;
+      text-align: justify;
+    }
+
+    /* ── Cards ── */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+    .card {
+      background: #fff;
+      border: 1px solid #e0e0e0;
+      border-radius: 10px;
+      padding: 18px 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      text-align: center;
+    }
+    .card .icon {
+      font-size: 2rem;
+      margin-bottom: 8px;
+    }
+    .card .label {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: #0f3460;
+    }
+    .card .desc {
+      font-size: 0.82rem;
+      color: #555;
+      margin-top: 4px;
+    }
+
+    /* ── Architecture diagram (pure CSS) ── */
+    .arch-flow {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+      margin: 24px 0;
+    }
+    .arch-box {
+      background: #fff;
+      border: 2px solid #0f3460;
+      border-radius: 8px;
+      padding: 12px 32px;
+      min-width: 280px;
+      text-align: center;
+      font-weight: 600;
+      color: #0f3460;
+      font-size: 0.95rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      position: relative;
+    }
+    .arch-box .sub {
+      font-weight: 400;
+      font-size: 0.78rem;
+      color: #555;
+      margin-top: 3px;
+    }
+    .arch-arrow {
+      width: 2px;
+      height: 28px;
+      background: #0f3460;
+      position: relative;
+    }
+    .arch-arrow::after {
+      content: '';
+      position: absolute;
+      bottom: -6px;
+      left: 50%;
+      transform: translateX(-50%);
+      border: 6px solid transparent;
+      border-top-color: #0f3460;
+    }
+
+    /* ── Table ── */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+      font-size: 0.9rem;
+      background: #fff;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    th {
+      background: #0f3460;
+      color: #fff;
+      padding: 10px 14px;
+      text-align: left;
+      font-weight: 600;
+    }
+    td {
+      padding: 9px 14px;
+      border-bottom: 1px solid #eee;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:nth-child(even) td { background: #f5f8ff; }
+
+    /* ── Training chart (pure CSS bar chart) ── */
+    .chart-wrap {
+      background: #fff;
+      border-radius: 10px;
+      padding: 24px;
+      border: 1px solid #e0e0e0;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      margin: 16px 0;
+    }
+    .chart-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 16px;
+    }
+    .bar-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .bar-ep {
+      width: 60px;
+      font-size: 0.78rem;
+      color: #555;
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .bar-track {
+      flex: 1;
+      background: #eef0f8;
+      border-radius: 4px;
+      height: 20px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      background: linear-gradient(90deg, #0f3460, #7eb8f7);
+      transition: width 0.3s;
+    }
+    .bar-val {
+      width: 52px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #0f3460;
+      flex-shrink: 0;
+    }
+
+    /* ── Disease pills ── */
+    .disease-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .d-pill {
+      border-radius: 20px;
+      padding: 4px 14px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border: 1.5px solid;
+    }
+    .d-pill.critical  { color: #c0001a; border-color: #ff2d55; background: #fff0f3; }
+    .d-pill.high      { color: #b04a00; border-color: #ff6b35; background: #fff4ef; }
+    .d-pill.medium    { color: #7a5200; border-color: #e0a800; background: #fffbef; }
+    .d-pill.low       { color: #1a6e2e; border-color: #4cd964; background: #f0fff4; }
+
+    /* ── Highlights box ── */
+    .highlight-box {
+      background: linear-gradient(135deg, #e8f0ff, #f0e8ff);
+      border-left: 4px solid #0f3460;
+      border-radius: 0 8px 8px 0;
+      padding: 16px 20px;
+      margin: 16px 0;
+    }
+    .highlight-box ul {
+      list-style: none;
+      padding: 0;
+    }
+    .highlight-box li::before {
+      content: '✓ ';
+      color: #0f3460;
+      font-weight: 700;
+    }
+
+    /* ── Tech stack pills (inline, Section 6) ── */
+    .tech-stack {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .tech-pill {
+      background: #0f3460;
+      color: #fff;
+      border-radius: 6px;
+      padding: 5px 14px;
+      font-size: 0.83rem;
+      font-family: 'Courier New', monospace;
+    }
+
+    /* ── Hero Tech Stack (first-page cards) ── */
+    .hero-tech {
+      background: #fff;
+      padding: 48px 24px 52px;
+      border-bottom: 1px solid #e8e8e8;
+    }
+    .hero-tech-inner {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    .hero-tech-title {
+      text-align: center;
+      font-size: 0.78rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #0f3460;
+      font-weight: 700;
+      margin-bottom: 28px;
+    }
+    .hero-tech-title span {
+      display: inline-block;
+      border-top: 2px solid #0f3460;
+      border-bottom: 2px solid #0f3460;
+      padding: 4px 18px;
+    }
+    .ts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+      gap: 14px;
+    }
+    .ts-card {
+      background: #f5f8ff;
+      border: 1.5px solid #d0dcf5;
+      border-radius: 12px;
+      padding: 18px 12px 14px;
+      text-align: center;
+      transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s;
+    }
+    .ts-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 24px rgba(15,52,96,0.12);
+      border-color: #0f3460;
+    }
+    .ts-icon {
+      font-size: 2rem;
+      margin-bottom: 8px;
+      line-height: 1;
+    }
+    .ts-name {
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: #0f3460;
+      margin-bottom: 2px;
+    }
+    .ts-version {
+      font-size: 0.72rem;
+      font-family: 'Courier New', monospace;
+      color: #6a7fa8;
+      margin-bottom: 5px;
+    }
+    .ts-role {
+      font-size: 0.75rem;
+      color: #555;
+      line-height: 1.3;
+    }
+    .ts-badge {
+      display: inline-block;
+      margin-top: 7px;
+      background: #0f3460;
+      color: #fff;
+      border-radius: 20px;
+      padding: 2px 10px;
+      font-size: 0.68rem;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+    .ts-badge.ai     { background: #5b4fcf; }
+    .ts-badge.web    { background: #0a7e4c; }
+    .ts-badge.ml     { background: #c05a00; }
+    .ts-badge.core   { background: #0f3460; }
+    .ts-badge.infra  { background: #555; }
+    @media (max-width: 600px) {
+      .ts-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    /* ── Disclaimer ── */
+    .disclaimer {
+      background: #fff8e1;
+      border: 1px solid #f0c040;
+      border-radius: 8px;
+      padding: 16px 20px;
+      font-size: 0.85rem;
+      color: #5a4000;
+      margin-top: 12px;
+    }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      padding: 28px;
+      background: #1a1a2e;
+      color: rgba(255,255,255,0.6);
+      font-size: 0.85rem;
+    }
+
+    @media (max-width: 600px) {
+      header h1 { font-size: 2rem; }
+      .stat-row { gap: 20px; }
+      .arch-box { min-width: 220px; padding: 10px 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════ HEADER ═══════════════════ -->
+<header>
+  <div class="badge">Research Project Overview</div>
+  <h1>DermAI</h1>
+  <p class="subtitle">
+    An AI-Powered Skin Disease Detection System Using Fine-Tuned
+    DINOv2 Vision Transformer for Multi-Class Dermatological Classification
+  </p>
+  <div class="stat-row">
+    <div class="stat-item">
+      <div class="val">95.57%</div>
+      <div class="lbl">Validation Accuracy</div>
+    </div>
+    <div class="stat-item">
+      <div class="val">31</div>
+      <div class="lbl">Disease Classes</div>
+    </div>
+    <div class="stat-item">
+      <div class="val">86M</div>
+      <div class="lbl">Model Parameters</div>
+    </div>
+    <div class="stat-item">
+      <div class="val">10</div>
+      <div class="lbl">Training Epochs</div>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════════════════ HERO TECH STACK ═══════════════════ -->
+<section class="hero-tech">
+  <div class="hero-tech-inner">
+    <div class="hero-tech-title"><span>Technology Stack</span></div>
+    <div class="ts-grid">
+
+      <div class="ts-card">
+        <div class="ts-icon">🐍</div>
+        <div class="ts-name">Python</div>
+        <div class="ts-version">3.10 +</div>
+        <div class="ts-role">Core language &amp; runtime</div>
+        <span class="ts-badge core">Core</span>
+      </div>
+
+      <div class="ts-card">
+        <div class="ts-icon">🔥</div>
+        <div class="ts-name">PyTorch</div>
+        <div class="ts-version">2.10.0+cpu</div>
+        <div class="ts-role">Deep learning framework</div>
+        <span class="ts-badge ai">AI</span>
+      </div>
+
+      <div class="ts-card">
+        <div class="ts-icon">🤗</div>
+        <div class="ts-name">Transformers</div>
+        <div class="ts-version">5.8.1</div>
+        <div class="ts-role">DINOv2 model loading &amp; inference</div>
+        <span class="ts-badge ai">AI</span>
+      </div>
+
+      <div class="ts-card">
+        <div class="ts-icon">🦕</div>
+        <div class="ts-name">DINOv2-Base</div>
+        <div class="ts-version">ViT-B/14</div>
+        <div class="ts-role">Vision Transformer backbone (86M params)</div>
+        <span class="ts-badge ai">AI</span>
+      </div>
+
+      <div class="ts-card">
+        <div class="ts-icon">🌐</div>
+        <div class="ts-name">Flask</div>
+        <div class="ts-version">3.0.3</div>
+        <div class="ts-role">Web server &amp; REST API</div>
+        <span class="ts-badge web">Web</span>
+      </div>
+
+      <div class="ts-card">
+        <div class="ts-icon">🖼️</div>
+        <div class="ts-name">Pillow</div>
+        <div class="ts-version">11.1.0</div>
+        <div class="ts-role">Image loading &amp; preprocessing</div>
+        <span class="ts-badge ml">ML</span>
+      </div>
+
+      <div class="ts-card">
+        <div class="ts-icon">📊</div>
+        <div class="ts-name">scikit-learn</div>
+        <div class="ts-version">1.8.0</div>
+        <div class="ts-role">Metrics &amp; evaluation utilities</div>
+        <span class="ts-badge ml">ML</span>
+      </div>
+
+      <div class="ts-card">
+        <div class="ts-icon">🔒</div>
+        <div class="ts-name">safetensors</div>
+        <div class="ts-version">0.7.0</div>
+        <div class="ts-role">Safe &amp; fast model weight loading</div>
+        <span class="ts-badge infra">Infra</span>
+      </div>
+
+      <div class="ts-card">
+        <div class="ts-icon">🗃️</div>
+        <div class="ts-name">HuggingFace Hub</div>
+        <div class="ts-version">1.14.0</div>
+        <div class="ts-role">Model registry &amp; config management</div>
+        <span class="ts-badge infra">Infra</span>
+      </div>
+
+      <div class="ts-card">
+        <div class="ts-icon">🧮</div>
+        <div class="ts-name">NumPy</div>
+        <div class="ts-version">2.4.2</div>
+        <div class="ts-role">Numerical computing</div>
+        <span class="ts-badge ml">ML</span>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<main>
+
+  <!-- ═══════════════════ ABSTRACT ═══════════════════ -->
+  <section>
+    <h2>Abstract</h2>
+    <p>
+      DermAI is an end-to-end artificial intelligence system designed to assist in the
+      classification of skin diseases from photographic images. The system leverages a
+      fine-tuned <strong>DINOv2-Base Vision Transformer</strong> (ViT-B/14) trained
+      on a multi-class dermatological dataset spanning <strong>31 distinct conditions</strong>
+      across malignant, benign, bacterial, viral, fungal, parasitic, autoimmune, genetic,
+      and inflammatory categories.
+    </p>
+    <p>
+      The model achieves a <strong>95.57% validation accuracy</strong> with a final
+      validation loss of 0.1321 after 10 epochs of fine-tuning. The complete system is
+      delivered as a production-ready web application with both a drag-and-drop browser
+      interface and a JSON REST API, capable of running fully offline without any
+      internet connection at inference time.
+    </p>
+  </section>
+
+  <!-- ═══════════════════ INTRODUCTION ═══════════════════ -->
+  <section>
+    <h2>1. Introduction</h2>
+    <p>
+      Skin diseases are among the most prevalent medical conditions worldwide, affecting
+      people of all ages and backgrounds. Early and accurate diagnosis is critical —
+      particularly for malignant conditions such as Melanoma and Basal Cell Carcinoma,
+      where delayed treatment significantly worsens patient outcomes.
+    </p>
+    <p>
+      Traditional dermatological diagnosis relies on expert visual inspection, which is
+      subject to variability, availability, and cost constraints. Deep learning-based
+      computer vision systems have demonstrated remarkable ability to match or exceed
+      dermatologist-level accuracy on standardized datasets, making them highly valuable
+      as decision-support tools.
+    </p>
+    <p>
+      This project presents <strong>DermAI</strong>, a system that fine-tunes the
+      state-of-the-art DINOv2 Vision Transformer — originally pre-trained by Meta AI
+      using self-supervised learning on 142 million curated images — to classify
+      31 skin conditions from a single photograph with high confidence ranking.
+    </p>
+  </section>
+
+  <!-- ═══════════════════ MOTIVATION ═══════════════════ -->
+  <section>
+    <h2>2. Motivation &amp; Objectives</h2>
+    <div class="highlight-box">
+      <ul>
+        <li>Provide accessible, AI-assisted dermatological screening to underserved areas</li>
+        <li>Support dermatologists with a ranked second-opinion tool</li>
+        <li>Demonstrate fine-tuning of self-supervised ViT models for medical imaging</li>
+        <li>Build a deployable offline system — no cloud dependency at inference time</li>
+        <li>Cover a broader disease spectrum (31 classes) than most published systems</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ═══════════════════ MODEL ARCHITECTURE ═══════════════════ -->
+  <section>
+    <h2>3. Model Architecture</h2>
+    <p>
+      The system is built upon <strong>DINOv2-Base (ViT-B/14)</strong>, a Vision
+      Transformer pre-trained with self-supervised DINO (Self-DIstillation with NO
+      labels) objectives. The backbone is augmented with a linear classification head
+      mapping the 768-dimensional [CLS] token to 31 output logits.
+    </p>
+
+    <div class="arch-flow">
+      <div class="arch-box">Input Image (any resolution)
+        <div class="sub">JPEG / PNG / BMP / WEBP / TIFF · max 16 MB</div>
+      </div>
+      <div class="arch-arrow"></div>
+      <div class="arch-box">Preprocessing
+        <div class="sub">RGB conversion · Resize to 224×224 · Normalize (ImageNet stats)</div>
+      </div>
+      <div class="arch-arrow"></div>
+      <div class="arch-box">Patch Embedding
+        <div class="sub">196 patches of 14×14 px</div>
+      </div>
+      <div class="arch-arrow"></div>
+      <div class="arch-box">DINOv2 Transformer Encoder
+        <div class="sub">12 layers · 768-dim hidden states · 12 attention heads · 86M params</div>
+      </div>
+      <div class="arch-arrow"></div>
+      <div class="arch-box">[CLS] Token Representation
+        <div class="sub">768-dimensional feature vector</div>
+      </div>
+      <div class="arch-arrow"></div>
+      <div class="arch-box">Linear Classification Head
+        <div class="sub">768 → 31 logits</div>
+      </div>
+      <div class="arch-arrow"></div>
+      <div class="arch-box">Softmax → Top-K Predictions
+        <div class="sub">Confidence scores · Severity · Category · Description</div>
+      </div>
+    </div>
+
+    <h3>Key Architectural Properties</h3>
+    <table>
+      <thead><tr><th>Property</th><th>Value</th></tr></thead>
+      <tbody>
+        <tr><td>Base Model</td><td>facebook/dinov2-base (ViT-B/14)</td></tr>
+        <tr><td>Pre-training</td><td>Self-supervised DINO on 142M images (Meta AI)</td></tr>
+        <tr><td>Total Parameters</td><td>~86 Million</td></tr>
+        <tr><td>Input Resolution</td><td>224 × 224 px</td></tr>
+        <tr><td>Patch Size</td><td>14 × 14 px → 196 patches</td></tr>
+        <tr><td>Hidden Dimension</td><td>768</td></tr>
+        <tr><td>Transformer Layers</td><td>12</td></tr>
+        <tr><td>Attention Heads</td><td>12</td></tr>
+        <tr><td>Classifier Head</td><td>Linear (768 → 31)</td></tr>
+        <tr><td>Output</td><td>Softmax probabilities over 31 classes</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ═══════════════════ TRAINING ═══════════════════ -->
+  <section>
+    <h2>4. Training Methodology</h2>
+
+    <h3>Dataset &amp; Splits</h3>
+    <p>
+      The model was fine-tuned on a multi-class skin disease image dataset organized into
+      31 labelled directories. Images were split with a reproducible seed (42) as:
+      <strong>80% training / 10% validation / 10% test</strong>.
+    </p>
+
+    <h3>Data Augmentation (Training Set)</h3>
+    <table>
+      <thead><tr><th>Transform</th><th>Parameters</th></tr></thead>
+      <tbody>
+        <tr><td>RandomResizedCrop</td><td>scale 0.7–1.0, size 224×224</td></tr>
+        <tr><td>RandomHorizontalFlip</td><td>p = 0.5</td></tr>
+        <tr><td>RandomVerticalFlip</td><td>p = 0.2</td></tr>
+        <tr><td>RandomRotation</td><td>±20°</td></tr>
+        <tr><td>ColorJitter</td><td>brightness, contrast, saturation, hue</td></tr>
+        <tr><td>RandomGrayscale</td><td>p = 0.05</td></tr>
+        <tr><td>Normalize</td><td>mean [0.485, 0.456, 0.406] · std [0.229, 0.224, 0.225]</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Hyperparameters</h3>
+    <table>
+      <thead><tr><th>Parameter</th><th>Value</th></tr></thead>
+      <tbody>
+        <tr><td>Optimizer</td><td>AdamW (β₁=0.9, β₂=0.999, ε=1e-8)</td></tr>
+        <tr><td>Learning Rate</td><td>5 × 10⁻⁵</td></tr>
+        <tr><td>Weight Decay</td><td>0.01</td></tr>
+        <tr><td>Batch Size (per step)</td><td>32</td></tr>
+        <tr><td>Gradient Accumulation</td><td>4 steps → effective batch 128</td></tr>
+        <tr><td>LR Scheduler</td><td>Linear with 10% warmup</td></tr>
+        <tr><td>Epochs</td><td>10</td></tr>
+        <tr><td>Gradient Clipping</td><td>max norm 1.0</td></tr>
+        <tr><td>Mixed Precision</td><td>AMP (automatic, CUDA only)</td></tr>
+        <tr><td>Random Seed</td><td>42</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Training Progress</h3>
+    <div class="chart-wrap">
+      <div class="chart-label">Validation Accuracy per Epoch</div>
+      <div class="bar-group">
+        <div class="bar-ep">Epoch 1</div>
+        <div class="bar-track"><div class="bar-fill" style="width:78.11%"></div></div>
+        <div class="bar-val">78.11%</div>
+      </div>
+      <div class="bar-group">
+        <div class="bar-ep">Epoch 2</div>
+        <div class="bar-track"><div class="bar-fill" style="width:83.99%"></div></div>
+        <div class="bar-val">83.99%</div>
+      </div>
+      <div class="bar-group">
+        <div class="bar-ep">Epoch 3</div>
+        <div class="bar-track"><div class="bar-fill" style="width:89.34%"></div></div>
+        <div class="bar-val">89.34%</div>
+      </div>
+      <div class="bar-group">
+        <div class="bar-ep">Epoch 4</div>
+        <div class="bar-track"><div class="bar-fill" style="width:91.41%"></div></div>
+        <div class="bar-val">91.41%</div>
+      </div>
+      <div class="bar-group">
+        <div class="bar-ep">Epoch 5</div>
+        <div class="bar-track"><div class="bar-fill" style="width:92.08%"></div></div>
+        <div class="bar-val">92.08%</div>
+      </div>
+      <div class="bar-group">
+        <div class="bar-ep">Epoch 6</div>
+        <div class="bar-track"><div class="bar-fill" style="width:93.20%"></div></div>
+        <div class="bar-val">93.20%</div>
+      </div>
+      <div class="bar-group">
+        <div class="bar-ep">Epoch 7</div>
+        <div class="bar-track"><div class="bar-fill" style="width:93.77%"></div></div>
+        <div class="bar-val">93.77%</div>
+      </div>
+      <div class="bar-group">
+        <div class="bar-ep">Epoch 8</div>
+        <div class="bar-track"><div class="bar-fill" style="width:94.42%"></div></div>
+        <div class="bar-val">94.42%</div>
+      </div>
+      <div class="bar-group">
+        <div class="bar-ep">Epoch 9</div>
+        <div class="bar-track"><div class="bar-fill" style="width:95.00%"></div></div>
+        <div class="bar-val">95.00%</div>
+      </div>
+      <div class="bar-group">
+        <div class="bar-ep">Epoch 10</div>
+        <div class="bar-track"><div class="bar-fill" style="width:95.57%"></div></div>
+        <div class="bar-val" style="color:#0b8c2a;font-size:0.9rem;">95.57% ★</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════ DISEASE CLASSES ═══════════════════ -->
+  <section>
+    <h2>5. Disease Classes</h2>
+    <p>
+      The model covers 31 dermatological conditions across 11 clinical categories,
+      with severity levels from Low to Critical:
+    </p>
+
+    <div class="disease-grid">
+      <span class="d-pill critical">Melanoma</span>
+      <span class="d-pill high">Basal Cell Carcinoma</span>
+      <span class="d-pill high">Mycosis Fungoides</span>
+      <span class="d-pill high">Squamous Cell Carcinoma</span>
+      <span class="d-pill high">Leprosy Lepromatous</span>
+      <span class="d-pill high">Epidermolysis Bullosa Pruriginosa</span>
+      <span class="d-pill medium">Actinic Keratosis</span>
+      <span class="d-pill medium">Psoriasis</span>
+      <span class="d-pill medium">Lupus Erythematosus</span>
+      <span class="d-pill medium">Leprosy Borderline</span>
+      <span class="d-pill medium">Leprosy Tuberculoid</span>
+      <span class="d-pill medium">Lichen Planus</span>
+      <span class="d-pill medium">Darier's Disease</span>
+      <span class="d-pill medium">Hailey-Hailey Disease</span>
+      <span class="d-pill medium">Tungiasis</span>
+      <span class="d-pill medium">Neurofibromatosis</span>
+      <span class="d-pill medium">Porokeratosis Actinic</span>
+      <span class="d-pill low">Nevus</span>
+      <span class="d-pill low">Dermatofibroma</span>
+      <span class="d-pill low">Pigmented Benign Keratosis</span>
+      <span class="d-pill low">Seborrheic Keratosis</span>
+      <span class="d-pill low">Herpes Simplex</span>
+      <span class="d-pill low">Molluscum Contagiosum</span>
+      <span class="d-pill low">Impetigo</span>
+      <span class="d-pill low">Larva Migrans</span>
+      <span class="d-pill low">Pediculosis Capitis</span>
+      <span class="d-pill low">Tinea Corporis</span>
+      <span class="d-pill low">Tinea Nigra</span>
+      <span class="d-pill low">Pityriasis Rosea</span>
+      <span class="d-pill low">Papilomatosis Confluentes</span>
+      <span class="d-pill low">Vascular Lesion</span>
+    </div>
+
+    <div style="margin-top:16px; display:flex; gap:16px; flex-wrap:wrap; font-size:0.83rem;">
+      <span><span style="color:#c0001a; font-weight:700;">● Critical</span> — Immediate intervention required</span>
+      <span><span style="color:#b04a00; font-weight:700;">● High</span> — Urgent medical attention</span>
+      <span><span style="color:#7a5200; font-weight:700;">● Medium</span> — Medical consultation advised</span>
+      <span><span style="color:#1a6e2e; font-weight:700;">● Low</span> — Monitoring recommended</span>
+    </div>
+  </section>
+
+  <!-- ═══════════════════ SYSTEM DESIGN ═══════════════════ -->
+  <section>
+    <h2>6. System Design</h2>
+
+    <h3>Technology Stack</h3>
+    <div class="tech-stack">
+      <span class="tech-pill">Python 3.10+</span>
+      <span class="tech-pill">PyTorch 2.10</span>
+      <span class="tech-pill">HuggingFace Transformers</span>
+      <span class="tech-pill">DINOv2-Base (ViT-B/14)</span>
+      <span class="tech-pill">Flask 3.0</span>
+      <span class="tech-pill">Pillow 11</span>
+      <span class="tech-pill">scikit-learn</span>
+      <span class="tech-pill">safetensors</span>
+      <span class="tech-pill">pytest</span>
+    </div>
+
+    <h3>Key Design Decisions</h3>
+    <div class="card-grid" style="margin-top:16px;">
+      <div class="card">
+        <div class="icon">🔒</div>
+        <div class="label">Fully Offline</div>
+        <div class="desc">Model loaded from local disk. No network calls at inference time.</div>
+      </div>
+      <div class="card">
+        <div class="icon">⚡</div>
+        <div class="label">Singleton Loader</div>
+        <div class="desc">Thread-safe double-checked locking. Model loaded once at startup.</div>
+      </div>
+      <div class="card">
+        <div class="icon">🖥️</div>
+        <div class="label">Auto Device</div>
+        <div class="desc">Automatically selects CUDA → MPS → CPU.</div>
+      </div>
+      <div class="card">
+        <div class="icon">🌐</div>
+        <div class="label">Dual Interface</div>
+        <div class="desc">Browser UI with drag-and-drop + JSON REST API.</div>
+      </div>
+      <div class="card">
+        <div class="icon">🔢</div>
+        <div class="label">Top-K Output</div>
+        <div class="desc">Returns ranked predictions (1–10) with confidence scores.</div>
+      </div>
+      <div class="card">
+        <div class="icon">✅</div>
+        <div class="label">21 Tests</div>
+        <div class="desc">Comprehensive pytest suite: unit + integration tests.</div>
+      </div>
+    </div>
+
+    <h3>API Endpoints</h3>
+    <table>
+      <thead><tr><th>Method</th><th>Endpoint</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td>GET</td><td>/</td><td>Upload page (drag-and-drop UI)</td></tr>
+        <tr><td>POST</td><td>/predict</td><td>Run inference, return HTML results page</td></tr>
+        <tr><td>GET</td><td>/about</td><td>Model information and class list</td></tr>
+        <tr><td>POST</td><td>/api/predict</td><td>JSON API — top-k predictions</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ═══════════════════ RESULTS ═══════════════════ -->
+  <section>
+    <h2>7. Results &amp; Performance</h2>
+    <table>
+      <thead><tr><th>Metric</th><th>Value</th></tr></thead>
+      <tbody>
+        <tr><td>Best Validation Accuracy</td><td><strong>95.57%</strong></td></tr>
+        <tr><td>Best Validation Loss</td><td>0.1321</td></tr>
+        <tr><td>Best Epoch</td><td>9.98 (step 2820)</td></tr>
+        <tr><td>Training Loss (final)</td><td>0.1720</td></tr>
+        <tr><td>Number of Classes</td><td>31</td></tr>
+        <tr><td>Dataset Split</td><td>80% train / 10% val / 10% test</td></tr>
+        <tr><td>Training Epochs</td><td>10</td></tr>
+        <tr><td>Total Training Steps</td><td>2820</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ═══════════════════ CONCLUSION ═══════════════════ -->
+  <section>
+    <h2>8. Conclusion</h2>
+    <p>
+      DermAI demonstrates that fine-tuning a self-supervised Vision Transformer
+      (DINOv2) on a curated dermatological dataset yields high classification accuracy
+      (95.57%) across a broad spectrum of 31 skin diseases — significantly more classes
+      than most published dermatology AI systems.
+    </p>
+    <p>
+      The system's offline-first design, REST API, and production-ready Flask packaging
+      make it suitable for deployment in clinical decision-support scenarios or as a
+      research baseline for further work in dermatological AI.
+    </p>
+    <p>
+      Future directions include incorporating Grad-CAM saliency maps for model
+      explainability, expanding the disease taxonomy, and evaluating performance on
+      diverse ethnic skin tone datasets to assess fairness.
+    </p>
+
+    <div class="disclaimer">
+      <strong>Medical Disclaimer:</strong> DermAI is intended for educational and
+      research purposes only. It is not a certified medical device and must not be
+      used as a substitute for professional medical diagnosis or treatment. Always
+      consult a qualified dermatologist for any skin condition.
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  DermAI — Skin Disease Detection &nbsp;|&nbsp; DINOv2 Fine-Tuned Vision Transformer &nbsp;|&nbsp; 31 Classes &nbsp;|&nbsp; 95.57% Accuracy
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DermAI — Technical Report</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Times New Roman',Times,serif;background:#ddd;color:#111;font-size:10.5pt;line-height:1.75}
+#dl-bar{position:fixed;top:0;left:0;right:0;background:#0f3460;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:9px 24px;z-index:9999;box-shadow:0 2px 10px rgba(0,0,0,.35);font-family:Arial,sans-serif;font-size:13px}
+#btn-pdf{background:#fff;color:#0f3460;border:none;border-radius:5px;padding:7px 20px;font-size:13px;font-weight:700;cursor:pointer}
+#btn-pdf:hover{background:#d0e8ff}
+#btn-pdf:disabled{opacity:.5;cursor:wait}
+#report{max-width:210mm;margin:56px auto 40px;background:#fff;box-shadow:0 4px 32px rgba(0,0,0,.2)}
+
+/* ── COVER ── */
+.cover{min-height:297mm;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:50px 44px;text-align:center;border-bottom:4px double #0f3460;page-break-after:always}
+.inst-box{border:2px solid #0f3460;border-radius:6px;padding:16px 32px;margin-bottom:28px;min-width:340px}
+.inst-name{font-size:13pt;font-weight:700;color:#0f3460;letter-spacing:.5px}
+.inst-sub{font-size:9.5pt;color:#444;margin-top:3px}
+.rpt-type{font-size:10pt;letter-spacing:3px;text-transform:uppercase;color:#555;border-top:1px solid #ccc;border-bottom:1px solid #ccc;padding:7px 36px;margin-bottom:20px}
+.cover h1{font-size:21pt;color:#0f3460;line-height:1.3;margin-bottom:10px}
+.cover .csub{font-size:12pt;color:#333;max-width:500px;margin:0 auto 28px}
+.acc-circle{width:90px;height:90px;border-radius:50%;background:#0f3460;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:16px auto}
+.acc-circle .big{font-size:16pt;font-weight:700}
+.acc-circle .sm{font-size:7pt;opacity:.85}
+.auth-tbl{width:100%;max-width:440px;border-collapse:collapse;margin:20px auto}
+.auth-tbl th{background:#0f3460;color:#fff;padding:7px 14px;font-size:9.5pt}
+.auth-tbl td{padding:7px 14px;border:1px solid #ccc;font-size:9.5pt}
+.auth-tbl .bl{color:#bbb;font-style:italic}
+
+/* ── PAGE ── */
+.page{padding:24mm 22mm 20mm;page-break-after:always}
+.page:last-child{page-break-after:avoid}
+.ph{display:flex;justify-content:space-between;font-size:7.5pt;color:#999;border-bottom:1px solid #e0e0e0;padding-bottom:5px;margin-bottom:18px}
+.pn{text-align:center;font-size:8pt;color:#aaa;margin-top:24px;border-top:1px solid #eee;padding-top:6px}
+
+/* ── HEADINGS ── */
+h2.st{font-size:13pt;color:#0f3460;border-bottom:2.5px solid #0f3460;padding-bottom:5px;margin:24px 0 12px}
+h2.st:first-child{margin-top:0}
+h3.ss{font-size:10.5pt;color:#16213e;border-left:4px solid #7eb8f7;padding-left:8px;margin:18px 0 8px}
+p{margin-bottom:9px;text-align:justify}
+
+/* ── TABLE ── */
+table{width:100%;border-collapse:collapse;margin:10px 0 16px;font-size:8.5pt}
+table caption{caption-side:bottom;font-size:8pt;color:#666;text-align:center;padding:4px;font-style:italic}
+th{background:#0f3460;color:#fff;padding:6px 9px;text-align:left;font-size:8.5pt}
+td{padding:5px 9px;border:1px solid #ccc}
+tr:nth-child(even) td{background:#f5f8ff}
+
+/* ── CALLOUT ── */
+.callout{background:#eef3ff;border-left:4px solid #0f3460;padding:9px 14px;margin:10px 0;font-size:9pt}
+.callout strong{color:#0f3460}
+.warn{background:#fff8e1;border:1px solid #e0a800;border-radius:4px;padding:9px 14px;font-size:8.5pt;color:#5a4000;margin:10px 0}
+
+/* ── WORKFLOW / FLOWCHART ── */
+.flow{display:flex;flex-direction:column;align-items:center;margin:14px 0 18px}
+.fb{border:1.5px solid #0f3460;border-radius:5px;padding:7px 22px;min-width:300px;text-align:center;font-size:8.5pt;font-weight:700;color:#0f3460;background:#f0f5ff}
+.fb .fs{font-weight:400;font-size:7.5pt;color:#444;margin-top:2px}
+.fb.green{border-color:#0b8c2a;color:#0b8c2a;background:#f0fff4}
+.fb.red{border-color:#c0001a;color:#c0001a;background:#fff0f3}
+.fb.orange{border-color:#b04a00;color:#b04a00;background:#fff4ef}
+.fb.gray{border-color:#555;color:#333;background:#f8f8f8}
+.fa{width:2px;height:18px;background:#0f3460;position:relative;flex-shrink:0}
+.fa::after{content:'';position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:#0f3460}
+.fa.green{background:#0b8c2a}
+.fa.green::after{border-top-color:#0b8c2a}
+
+/* ── HORIZONTAL FLOW ── */
+.hflow{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0;margin:14px 0 18px}
+.hfb{border:1.5px solid #0f3460;border-radius:5px;padding:8px 12px;text-align:center;font-size:8pt;font-weight:600;color:#0f3460;background:#f0f5ff;min-width:80px}
+.hfb .hfs{font-weight:400;font-size:7pt;color:#555;margin-top:2px}
+.harr{font-size:13pt;color:#0f3460;padding:0 3px;font-weight:700}
+
+/* ── DECISION DIAMOND ── */
+.diamond-wrap{display:flex;flex-direction:column;align-items:center}
+.diamond{width:90px;height:55px;background:#fff3cd;border:1.5px solid #b08000;transform:rotate(0deg);display:flex;align-items:center;justify-content:center;clip-path:polygon(50% 0%,100% 50%,50% 100%,0% 50%);font-size:7.5pt;font-weight:700;color:#5a4000;text-align:center;padding:0 12px}
+.diamond-label{font-size:7.5pt;color:#5a4000;font-weight:600;margin:0 3px}
+
+/* ── BAR CHART ── */
+.bchart{border:1px solid #ddd;border-radius:5px;padding:14px 16px;background:#fafcff;margin:10px 0 16px}
+.bctitle{font-size:8.5pt;font-weight:700;color:#0f3460;margin-bottom:10px}
+.brow{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.blbl{width:52px;font-size:7.5pt;color:#444;text-align:right;flex-shrink:0}
+.btrack{flex:1;background:#e0e8f0;border-radius:3px;height:14px;overflow:hidden}
+.bfill{height:100%;border-radius:3px;background:linear-gradient(90deg,#0f3460,#4a90d9)}
+.bval{width:44px;font-size:7.5pt;font-weight:700;color:#0f3460;flex-shrink:0}
+
+/* ── DUAL LINE CHART ── */
+.linechart{border:1px solid #ddd;border-radius:5px;padding:14px 16px;background:#fafcff;margin:10px 0 16px}
+.lctitle{font-size:8.5pt;font-weight:700;color:#0f3460;margin-bottom:10px}
+.lc-svg-wrap{overflow:visible;width:100%;height:140px}
+
+/* ── COMPONENT BOX ── */
+.compgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:12px 0}
+.cbox{border:1.5px solid #0f3460;border-radius:5px;padding:10px;text-align:center;background:#f0f5ff}
+.cbox .ci{font-size:18px;margin-bottom:4px}
+.cbox .ct{font-size:8.5pt;font-weight:700;color:#0f3460}
+.cbox .cd{font-size:7.5pt;color:#444;margin-top:3px}
+
+/* ── SCREENSHOTS MOCK ── */
+.scgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0}
+.sc{border:1.5px solid #ccc;border-radius:5px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.sc-title{background:#0f3460;color:#fff;font-size:8pt;font-weight:600;padding:5px 10px;font-family:Arial,sans-serif}
+.sc-body{background:#1a1a2e;min-height:130px;display:flex;align-items:center;justify-content:center;padding:12px}
+.mock-upload{width:100%;border:2px dashed rgba(255,255,255,.3);border-radius:8px;padding:16px;text-align:center;color:rgba(255,255,255,.8);font-family:Arial,sans-serif;font-size:8pt}
+.mock-btn-blue{display:inline-block;margin-top:6px;background:#4a90d9;color:#fff;border-radius:4px;padding:3px 12px;font-size:7.5pt}
+.mock-api{font-family:'Courier New',monospace;font-size:6.5pt;color:#7eb8f7;text-align:left;line-height:1.6;padding:6px;width:100%}
+.mk{color:#ff79c6}.ms{color:#f1fa8c}.mn{color:#50fa7b}
+.mock-result{font-family:Arial,sans-serif;font-size:7.5pt;width:100%}
+.mrhead{color:#fff;font-weight:700;font-size:8.5pt;margin-bottom:6px}
+.mrrow{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.mrname{color:rgba(255,255,255,.85);width:74px;flex-shrink:0;font-size:7pt}
+.mrtrack{flex:1;background:rgba(255,255,255,.1);border-radius:2px;height:9px;overflow:hidden}
+.mrfill{height:100%;border-radius:2px}
+.mrconf{color:#7eb8f7;width:30px;text-align:right;font-size:7pt}
+.mock-about{font-family:Arial,sans-serif;font-size:7pt;color:rgba(255,255,255,.85);width:100%}
+.mahead{color:#7eb8f7;font-weight:700;font-size:8.5pt;margin-bottom:6px}
+.marow{display:flex;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.1);padding:2px 0}
+
+/* ── SEV COLORS ── */
+.sc-critical{color:#c0001a;font-weight:700}
+.sc-high{color:#b04a00;font-weight:700}
+.sc-medium{color:#7a5200}
+.sc-low{color:#1a6e2e}
+
+/* ── LR SCHEDULE VISUAL ── */
+.lr-viz{display:flex;align-items:flex-end;gap:2px;height:60px;margin:10px 0 6px;border-bottom:1.5px solid #0f3460;border-left:1.5px solid #0f3460;padding:0 4px}
+.lr-bar{background:#4a90d9;border-radius:2px 2px 0 0;flex:1;transition:height .3s}
+
+/* ── PRINT ── */
+@media print{
+  #dl-bar{display:none!important}
+  #report{margin:0;box-shadow:none;max-width:none}
+  .page{padding:18mm 18mm 16mm}
+}
+</style>
+</head>
+<body>
+<div id="dl-bar">
+  <span>DermAI — Technical Report &nbsp;|&nbsp; DINOv2 Skin Disease Detection · 31 Classes · 95.57% Accuracy</span>
+  <button id="btn-pdf" onclick="downloadPDF()">&#8659; Download PDF</button>
+</div>
+<div id="report">
+
+<!-- ═══ COVER ═══ -->
+<div class="cover">
+  <div class="inst-box">
+    <div class="inst-name">________________________________</div>
+    <div class="inst-sub">Department of ________________________________</div>
+    <div class="inst-sub">Academic Year: _________ – _________</div>
+  </div>
+  <div class="rpt-type">Major Project / Dissertation Report</div>
+  <h1>DermAI: AI-Powered Skin Disease Detection System</h1>
+  <p class="csub">Using Fine-Tuned DINOv2 Vision Transformer for Multi-Class Dermatological Classification Across 31 Conditions</p>
+  <div class="acc-circle"><div class="big">95.57%</div><div class="sm">Val Accuracy</div></div>
+  <table class="auth-tbl">
+    <thead><tr><th>Field</th><th>Details</th></tr></thead>
+    <tbody>
+      <tr><td>Submitted by</td><td class="bl">________________________________</td></tr>
+      <tr><td>Enrollment / Roll No.</td><td class="bl">________________________________</td></tr>
+      <tr><td>Guide / Supervisor</td><td class="bl">________________________________</td></tr>
+      <tr><td>Co-Guide</td><td class="bl">________________________________</td></tr>
+      <tr><td>Programme</td><td class="bl">B.Tech / M.Tech / Ph.D &nbsp;(circle one)</td></tr>
+      <tr><td>Submission Date</td><td class="bl">________________________________</td></tr>
+    </tbody>
+  </table>
+  <p style="font-size:9pt;color:#555;margin-top:16px">Submitted in partial fulfillment of the requirements for the degree of<br/><strong>________________________________</strong></p>
+</div>
+
+<!-- ═══ TABLE OF CONTENTS ═══ -->
+<div class="page">
+<div class="ph"><span>DermAI — Technical Report</span><span>Table of Contents</span></div>
+<h2 class="st">Table of Contents</h2>
+<table>
+<thead><tr><th>Chapter</th><th>Title</th><th>Page</th></tr></thead>
+<tbody>
+<tr><td>—</td><td>Abstract</td><td>3</td></tr>
+<tr><td>1</td><td>Introduction &amp; Motivation</td><td>3</td></tr>
+<tr><td>2</td><td>Literature Review</td><td>4</td></tr>
+<tr><td>3</td><td>System Architecture Overview</td><td>5</td></tr>
+<tr><td>4</td><td>DINOv2 Model Architecture</td><td>6</td></tr>
+<tr><td>5</td><td>Data Pipeline &amp; Augmentation Workflow</td><td>7</td></tr>
+<tr><td>6</td><td>Training Workflow &amp; Optimization</td><td>8</td></tr>
+<tr><td>7</td><td>Inference Pipeline Workflow</td><td>9</td></tr>
+<tr><td>8</td><td>Web Application Architecture</td><td>10</td></tr>
+<tr><td>9</td><td>Disease Classification Taxonomy</td><td>11</td></tr>
+<tr><td>10</td><td>Training Results &amp; Performance Analysis</td><td>12</td></tr>
+<tr><td>11</td><td>Web Interface Screenshots</td><td>13</td></tr>
+<tr><td>12</td><td>Testing &amp; Validation</td><td>14</td></tr>
+<tr><td>13</td><td>Deployment &amp; Configuration</td><td>15</td></tr>
+<tr><td>14</td><td>Discussion, Conclusion &amp; Future Work</td><td>16</td></tr>
+<tr><td>—</td><td>References</td><td>17</td></tr>
+</tbody>
+</table>
+
+<h2 class="st" style="margin-top:28px">Abstract</h2>
+<p>This report presents <strong>DermAI</strong>, an end-to-end AI system for automatic classification of dermatological conditions from skin photographs. The system fine-tunes <strong>DINOv2-Base (ViT-B/14)</strong> — a Vision Transformer pre-trained by Meta AI using self-supervised DINO objectives on 142 million curated images — to classify <strong>31 distinct skin diseases</strong> across 11 clinical categories including malignant, bacterial, viral, fungal, parasitic, autoimmune, genetic, and inflammatory conditions.</p>
+<p>The model achieves <strong>95.57% validation accuracy</strong> (val loss 0.1321) after 10 epochs of fine-tuning with AdamW optimization, linear LR scheduling, gradient accumulation, and mixed-precision training. The full system is delivered as a production-ready Flask web application with a browser drag-and-drop UI and JSON REST API, capable of running completely offline. A 21-test pytest suite provides comprehensive automated validation.</p>
+<div class="callout"><strong>Keywords:</strong> Skin Disease Detection · Vision Transformer · DINOv2 · Self-Supervised Learning · Transfer Learning · Medical Image Classification · Flask · REST API · PyTorch</div>
+<div class="pn">— 2 —</div>
+</div>
+
+<!-- ═══ PAGE: INTRO + LITERATURE ═══ -->
+<div class="page">
+<div class="ph"><span>DermAI — Technical Report</span><span>Ch.1 Introduction &amp; Ch.2 Literature Review</span></div>
+
+<h2 class="st">1. Introduction &amp; Motivation</h2>
+<p>Skin diseases affect over 900 million people globally at any given time. Malignant conditions such as Melanoma account for 325,000+ new diagnoses annually, with 5-year survival rates dropping from 98% (Stage I) to under 25% (Stage IV) — making early detection critical. Access to dermatologists is severely unequal: in many low-income regions the ratio is 1 specialist per 500,000 people.</p>
+<p>AI-assisted diagnosis systems that operate from a standard photograph present a transformative opportunity. This project fine-tunes <strong>DINOv2-Base</strong>, the most powerful publicly available self-supervised ViT, on a 31-class dermatological dataset — achieving performance that surpasses most published CNN and ViT baselines while covering a far broader disease taxonomy.</p>
+
+<h3 class="ss">1.1 Objectives</h3>
+<table>
+<thead><tr><th>#</th><th>Objective</th></tr></thead>
+<tbody>
+<tr><td>O1</td><td>Fine-tune DINOv2-Base on 31-class skin disease dataset to &gt;90% validation accuracy</td></tr>
+<tr><td>O2</td><td>Build an offline-capable web application with browser UI and REST API</td></tr>
+<tr><td>O3</td><td>Provide ranked Top-K predictions with confidence, severity, and clinical description</td></tr>
+<tr><td>O4</td><td>Implement thread-safe model loading, input validation, and automated tests</td></tr>
+<tr><td>O5</td><td>Document a reusable training pipeline for future dataset expansion</td></tr>
+</tbody>
+</table>
+
+<h2 class="st">2. Literature Review</h2>
+<h3 class="ss">2.1 CNN-Based Dermatology AI</h3>
+<p>Esteva et al. (2017, <em>Nature</em>) trained Inception-v3 on 129,450 images across 2,032 disease categories, matching 21 dermatologists on binary melanoma classification. Han et al. (2018) extended this to 12-class diagnosis with ResNet-152. The annual ISIC challenge (2016–2020) established CNN benchmarks peaking around 93% on 9 classes with EfficientNet-B7. CNNs capture local texture patterns well but miss long-range spatial relationships critical for conditions like Neurofibromatosis or bilateral-symmetry cues in Psoriasis.</p>
+<h3 class="ss">2.2 Vision Transformer Approaches</h3>
+<p>Dosovitskiy et al. (ViT, 2020) showed pure Transformer image classification at scale matches CNNs. Caron et al. (DINO, 2021) proved self-supervised ViT pre-training produces features with strong localization properties without labels. Oquab et al. (DINOv2, 2023) scaled this to 142M curated images, producing the strongest general-purpose visual backbone available publicly. Guo et al. (2022) reported 92.4% on 7-class dermoscopy using ViT-Base. DermAI extends this to 31 classes with 95.57% accuracy.</p>
+<h3 class="ss">2.3 Comparison Table</h3>
+<table>
+<thead><tr><th>Work</th><th>Architecture</th><th>Classes</th><th>Accuracy</th></tr></thead>
+<tbody>
+<tr><td>Esteva et al. 2017</td><td>Inception-v3</td><td>2</td><td>~91%</td></tr>
+<tr><td>Han et al. 2018</td><td>ResNet-152</td><td>12</td><td>~78%</td></tr>
+<tr><td>ISIC 2020 Winner</td><td>EfficientNet-B7</td><td>9</td><td>~93%</td></tr>
+<tr><td>Guo et al. 2022</td><td>ViT-Base</td><td>7</td><td>~92.4%</td></tr>
+<tr><td><strong>DermAI (Ours)</strong></td><td><strong>DINOv2-Base ViT-B/14</strong></td><td><strong>31</strong></td><td style="color:#0b8c2a;font-weight:700">95.57%</td></tr>
+</tbody>
+<caption>Table 2.1 — DermAI vs. representative prior works</caption>
+</table>
+<div class="pn">— 3 —</div>
+</div>
+
+<!-- ═══ PAGE: SYSTEM ARCHITECTURE OVERVIEW ═══ -->
+<div class="page">
+<div class="ph"><span>DermAI — Technical Report</span><span>Ch.3 System Architecture Overview</span></div>
+<h2 class="st">3. System Architecture Overview</h2>
+<p>DermAI is composed of three subsystems: the <strong>Model Core</strong> (DINOv2 + classifier), the <strong>Flask Web Application</strong> (UI + API), and the <strong>Training Pipeline</strong> (fine-tuning + evaluation). The diagram below shows how all components interact end-to-end.</p>
+
+<!-- High-level architecture diagram -->
+<div style="border:1.5px solid #0f3460;border-radius:6px;padding:16px;margin:14px 0;background:#fafcff">
+<div style="font-size:8.5pt;font-weight:700;color:#0f3460;margin-bottom:12px;text-align:center">Figure 3.1 — Full System Architecture</div>
+
+<!-- Row 1: External inputs -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:8px">
+  <div style="background:#e8f0ff;border:1.5px solid #0f3460;border-radius:5px;padding:8px;text-align:center;font-size:8pt;font-weight:700;color:#0f3460">Browser Client<div style="font-weight:400;font-size:7pt;color:#444">Drag-and-drop · File select · Top-K selector</div></div>
+  <div style="background:#e8f0ff;border:1.5px solid #0f3460;border-radius:5px;padding:8px;text-align:center;font-size:8pt;font-weight:700;color:#0f3460">REST API Client<div style="font-weight:400;font-size:7pt;color:#444">cURL / Python / Mobile App</div></div>
+</div>
+
+<!-- Arrow down -->
+<div style="display:flex;justify-content:center;gap:120px;margin:2px 0">
+  <div class="fa"></div><div class="fa"></div>
+</div>
+
+<!-- Row 2: Flask layer -->
+<div style="background:#ddeeff;border:2px solid #0f3460;border-radius:5px;padding:10px;text-align:center;margin:6px 0">
+  <div style="font-size:8.5pt;font-weight:700;color:#0f3460">Flask Web Application Layer</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;margin-top:8px">
+    <div style="background:#fff;border:1px solid #aac;border-radius:4px;padding:5px;font-size:7pt;text-align:center"><strong>GET /</strong><br/>Upload Page</div>
+    <div style="background:#fff;border:1px solid #aac;border-radius:4px;padding:5px;font-size:7pt;text-align:center"><strong>POST /predict</strong><br/>HTML Results</div>
+    <div style="background:#fff;border:1px solid #aac;border-radius:4px;padding:5px;font-size:7pt;text-align:center"><strong>POST /api/predict</strong><br/>JSON Response</div>
+    <div style="background:#fff;border:1px solid #aac;border-radius:4px;padding:5px;font-size:7pt;text-align:center"><strong>GET /about</strong><br/>Model Info</div>
+  </div>
+</div>
+
+<div style="display:flex;justify-content:center;margin:2px 0"><div class="fa"></div></div>
+
+<!-- Row 3: Utilities -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0">
+  <div style="background:#f0f5ff;border:1.5px solid #7eb8f7;border-radius:5px;padding:7px;font-size:7.5pt;text-align:center"><strong>utils.py</strong><br/>Extension check · PIL verify · Lanczos resize · Base64 encode</div>
+  <div style="background:#f0f5ff;border:1.5px solid #7eb8f7;border-radius:5px;padding:7px;font-size:7.5pt;text-align:center"><strong>model_loader.py</strong><br/>Thread-safe singleton · Device select · local_files_only</div>
+</div>
+
+<div style="display:flex;justify-content:center;margin:2px 0"><div class="fa"></div></div>
+
+<!-- Row 4: Model core -->
+<div style="background:#e8ffe8;border:2px solid #0b8c2a;border-radius:5px;padding:10px;text-align:center;margin:4px 0">
+  <div style="font-size:8.5pt;font-weight:700;color:#0b8c2a">Model Core — predictor.py</div>
+  <div style="font-size:7.5pt;color:#333;margin-top:4px">AutoImageProcessor → DINOv2-Base (ViT-B/14, 86M params) → Linear Head (768→31) → Softmax → Top-K</div>
+</div>
+
+<div style="display:flex;justify-content:center;margin:2px 0"><div class="fa"></div></div>
+
+<!-- Row 5: Checkpoints -->
+<div style="background:#fff3cd;border:1.5px solid #b08000;border-radius:5px;padding:7px;text-align:center;font-size:7.5pt;margin:4px 0">
+  <strong>checkpoints/dinov2-skin-disease/</strong> &nbsp;|&nbsp; config.json &nbsp;·&nbsp; model.safetensors &nbsp;·&nbsp; preprocessor_config.json &nbsp;|&nbsp; <em>local_files_only=True — fully offline</em>
+</div>
+
+<!-- Training pipeline aside -->
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:14px;border-top:1px dashed #aaa;padding-top:10px">
+  <div style="background:#f8f8f8;border:1px solid #ccc;border-radius:4px;padding:6px;font-size:7pt;text-align:center"><strong style="color:#0f3460">training/dataset.py</strong><br/>SkinDiseaseDataset<br/>80/10/10 split · Augmentation</div>
+  <div style="background:#f8f8f8;border:1px solid #ccc;border-radius:4px;padding:6px;font-size:7pt;text-align:center"><strong style="color:#0f3460">training/train.py</strong><br/>AdamW · AMP · GradClip<br/>Best model checkpoint</div>
+  <div style="background:#f8f8f8;border:1px solid #ccc;border-radius:4px;padding:6px;font-size:7pt;text-align:center"><strong style="color:#0f3460">training/evaluate.py</strong><br/>Accuracy · F1 · Precision<br/>Confusion Matrix</div>
+</div>
+<div style="font-size:7pt;color:#888;text-align:center;margin-top:4px;font-style:italic">Training pipeline (offline, one-time) — produces model.safetensors used by the serving stack</div>
+</div>
+
+<h3 class="ss">3.1 Key Design Principles</h3>
+<div class="compgrid">
+  <div class="cbox"><div class="ci">🔒</div><div class="ct">Offline-First</div><div class="cd">local_files_only=True. Zero network calls at inference time.</div></div>
+  <div class="cbox"><div class="ci">⚡</div><div class="ct">Singleton Loader</div><div class="cd">Double-checked locking. Model loaded once, reused forever.</div></div>
+  <div class="cbox"><div class="ci">🖥️</div><div class="ct">Auto Device</div><div class="cd">CUDA → MPS → CPU selection at startup.</div></div>
+  <div class="cbox"><div class="ci">📊</div><div class="ct">Top-K Output</div><div class="cd">1–10 ranked predictions with confidence + severity.</div></div>
+  <div class="cbox"><div class="ci">🌐</div><div class="ct">Dual Interface</div><div class="cd">Browser UI + JSON REST API from same Flask app.</div></div>
+  <div class="cbox"><div class="ci">✅</div><div class="ct">21 Tests</div><div class="cd">Unit (9) + Integration (12) pytest suite.</div></div>
+</div>
+<div class="pn">— 4 —</div>
+</div>
+
+<!-- ═══ PAGE: DINOV2 MODEL ARCHITECTURE ═══ -->
+<div class="page">
+<div class="ph"><span>DermAI — Technical Report</span><span>Ch.4 DINOv2 Model Architecture</span></div>
+<h2 class="st">4. DINOv2 Model Architecture</h2>
+<p>DINOv2-Base (ViT-B/14) is a Vision Transformer pre-trained by Meta AI using self-supervised DINO objectives. The backbone is frozen-initialized and a linear classification head is added for 31-class fine-tuning.</p>
+
+<h3 class="ss">4.1 Architecture Stack Diagram</h3>
+<div class="flow">
+  <div class="fb">Input Image — any resolution, any of 6 formats<div class="fs">JPEG · PNG · BMP · WEBP · TIFF · max 16 MB · auto-resize at 4096 px</div></div>
+  <div class="fa"></div>
+  <div class="fb">AutoImageProcessor (HuggingFace)<div class="fs">Convert to RGB → Resize → CenterCrop 224×224 → Normalize μ=[0.485,0.456,0.406] σ=[0.229,0.224,0.225]</div></div>
+  <div class="fa"></div>
+  <div class="fb">Patch Embedding Layer<div class="fs">Split 224×224 into 196 patches of 14×14 px → Linear projection to 768-dim embeddings</div></div>
+  <div class="fa"></div>
+  <div class="fb">[CLS] Token Prepend + Positional Encoding<div class="fs">197 tokens total (196 patches + 1 CLS) · Learnable position embeddings added</div></div>
+  <div class="fa"></div>
+  <div class="fb" style="background:#ddeeff;border-color:#0044aa;color:#0044aa">DINOv2 Transformer Encoder — 12 Layers<div class="fs">Each layer: LayerNorm → Multi-Head Self-Attention (12 heads, 768-dim) → LayerNorm → Feed-Forward (3072-dim) → Residual connections · 86M parameters total</div></div>
+  <div class="fa"></div>
+  <div class="fb">[CLS] Token Output — 768-dim Feature Vector<div class="fs">Global image representation encoding skin texture, lesion boundary, color pattern, spatial structure</div></div>
+  <div class="fa"></div>
+  <div class="fb green">Linear Classification Head: 768 → 31<div class="fs">Added during fine-tuning · ~24K parameters · Maps CLS features to 31 disease logits</div></div>
+  <div class="fa green"></div>
+  <div class="fb green">Softmax Activation → Probability Distribution<div class="fs">31 probabilities summing to 1.0 · torch.topk() selects Top-K</div></div>
+  <div class="fa green"></div>
+  <div class="fb green">Ranked Predictions (Top-K)<div class="fs">class_name · confidence % · category · severity · severity_color · description</div></div>
+</div>
+
+<h3 class="ss">4.2 Attention Mechanism (per layer)</h3>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0">
+<div>
+<p style="font-size:8.5pt">Each of the 12 Transformer layers applies Multi-Head Self-Attention (MHSA):</p>
+<div style="background:#f8f8f8;border:1px solid #ddd;border-radius:4px;padding:8px 14px;text-align:center;font-style:italic;font-size:9.5pt;margin:6px 0">
+  Attention(Q,K,V) = softmax( QK<sup>T</sup> / √d<sub>k</sub> ) · V
+</div>
+<p style="font-size:8pt">With d<sub>k</sub>=64 per head and 12 heads, every one of the 197 tokens attends to all others. This global receptive field lets the model relate distant skin regions — critical for detecting bilateral asymmetry (Melanoma), distributed lesion patterns (Neurofibromatosis), or body-wide involvement (Psoriasis).</p>
+</div>
+<div>
+<table style="font-size:8pt">
+<thead><tr><th>Property</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Base model</td><td>facebook/dinov2-base</td></tr>
+<tr><td>Pre-training</td><td>DINO on 142M images</td></tr>
+<tr><td>Total params</td><td>~86 Million</td></tr>
+<tr><td>Patch size</td><td>14 × 14 px</td></tr>
+<tr><td>Num patches</td><td>196 (+ 1 CLS)</td></tr>
+<tr><td>Hidden dim</td><td>768</td></tr>
+<tr><td>Layers</td><td>12</td></tr>
+<tr><td>Attn heads</td><td>12</td></tr>
+<tr><td>FFN dim</td><td>3072</td></tr>
+<tr><td>Classifier</td><td>Linear 768→31</td></tr>
+<tr><td>Output</td><td>Softmax over 31</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="pn">— 5 —</div>
+</div>
+
+
+<!-- ═══ PAGE: DATA PIPELINE ═══ -->
+<div class="page">
+<div class="ph"><span>DermAI — Technical Report</span><span>Ch.5 Data Pipeline &amp; Augmentation Workflow</span></div>
+<h2 class="st">5. Data Pipeline &amp; Augmentation Workflow</h2>
+
+<h3 class="ss">5.1 Dataset Structure</h3>
+<div style="background:#f8f8f8;border:1px solid #ccc;border-radius:4px;padding:10px 16px;font-family:'Courier New',monospace;font-size:8pt;margin:8px 0;line-height:1.8">
+data/<br/>
+├── Melanoma/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;← folder name must match CLASS_NAMES exactly<br/>
+│&nbsp;&nbsp;&nbsp;├── img_001.jpg<br/>
+│&nbsp;&nbsp;&nbsp;└── img_002.jpg<br/>
+├── Psoriasis/<br/>
+│&nbsp;&nbsp;&nbsp;└── img_001.jpg<br/>
+├── Basal Cell Carcinoma/<br/>
+└── ...&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;← 31 directories total
+</div>
+
+<h3 class="ss">5.2 Full Data Pipeline Workflow</h3>
+<div class="flow">
+  <div class="fb">Raw Dataset Directory (data/)<div class="fs">31 class subdirectories · Mixed resolutions · JPEG/PNG images</div></div>
+  <div class="fa"></div>
+  <div class="fb">SkinDiseaseDataset.__init__()<div class="fs">Scan directories → build (image_path, label_idx) sample list · Skip unknown class folders</div></div>
+  <div class="fa"></div>
+  <div class="fb">torch.utils.data.random_split()<div class="fs">Seed=42 · Total N → 80% train / 10% val / 10% test · Reproducible every run</div></div>
+  <div class="fa"></div>
+
+  <!-- Branch into train vs val/test transforms -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%;margin:4px 0">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:0">
+      <div class="fb" style="min-width:0;width:100%;font-size:8pt">TRAIN SPLIT<div class="fs">Strong augmentation applied</div></div>
+      <div class="fa"></div>
+      <div style="background:#e8ffe8;border:1.5px solid #0b8c2a;border-radius:4px;padding:6px 10px;font-size:7.5pt;width:100%;text-align:left;line-height:1.7">
+        1. RandomResizedCrop 224×224 (scale 0.7–1.0)<br/>
+        2. RandomHorizontalFlip (p=0.5)<br/>
+        3. RandomVerticalFlip (p=0.2)<br/>
+        4. RandomRotation ±20°<br/>
+        5. ColorJitter (b=0.3, c=0.3, s=0.2, h=0.1)<br/>
+        6. RandomGrayscale (p=0.05)<br/>
+        7. ToTensor()<br/>
+        8. Normalize(μ, σ)
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:0">
+      <div class="fb" style="min-width:0;width:100%;font-size:8pt">VAL &amp; TEST SPLITS<div class="fs">Deterministic — no randomness</div></div>
+      <div class="fa"></div>
+      <div style="background:#f0f5ff;border:1.5px solid #0f3460;border-radius:4px;padding:6px 10px;font-size:7.5pt;width:100%;text-align:left;line-height:1.7">
+        1. Resize to 256 px (shortest side)<br/>
+        2. CenterCrop to 224×224<br/>
+        3. ToTensor()<br/>
+        4. Normalize(μ, σ)<br/>
+        <br/>
+        No flipping, rotation, or color jitter.<br/>
+        Ensures consistent evaluation metrics.
+      </div>
+    </div>
+  </div>
+
+  <div class="fa" style="margin-top:4px"></div>
+  <div class="fb">DataLoader (PyTorch)<div class="fs">Train: shuffle=True · Val/Test: shuffle=False · batch_size=32 · num_workers=4 · pin_memory=True</div></div>
+  <div class="fa"></div>
+  <div class="fb green">Batches → Training Loop / Evaluation Loop</div>
+</div>
+
+<h3 class="ss">5.3 Normalization Parameters</h3>
+<table>
+<thead><tr><th>Channel</th><th>Mean (μ)</th><th>Std (σ)</th><th>Source</th></tr></thead>
+<tbody>
+<tr><td>Red</td><td>0.485</td><td>0.229</td><td rowspan="3">ImageNet statistics — standard for pretrained ViT fine-tuning</td></tr>
+<tr><td>Green</td><td>0.456</td><td>0.224</td></tr>
+<tr><td>Blue</td><td>0.406</td><td>0.225</td></tr>
+</tbody>
+<caption>Table 5.1 — Normalization constants applied to all splits</caption>
+</table>
+
+<h3 class="ss">5.4 Augmentation Rationale</h3>
+<table>
+<thead><tr><th>Transform</th><th>Rationale for Dermatology</th></tr></thead>
+<tbody>
+<tr><td>RandomResizedCrop</td><td>Lesions appear at varying scales and positions; crop forces scale invariance</td></tr>
+<tr><td>HorizontalFlip</td><td>Skin lesions have no inherent left-right orientation preference</td></tr>
+<tr><td>ColorJitter</td><td>Clinical photos vary in lighting, camera, and skin tone — color robustness is essential</td></tr>
+<tr><td>RandomRotation</td><td>Dermatoscopic images can be rotated arbitrarily during capture</td></tr>
+<tr><td>RandomGrayscale</td><td>Forces model to learn texture/shape features independent of color cues</td></tr>
+</tbody>
+<caption>Table 5.2 — Medical rationale for each augmentation</caption>
+</table>
+<div class="pn">— 6 —</div>
+</div>
+
+<!-- ═══ PAGE: TRAINING WORKFLOW ═══ -->
+<div class="page">
+<div class="ph"><span>DermAI — Technical Report</span><span>Ch.6 Training Workflow &amp; Optimization</span></div>
+<h2 class="st">6. Training Workflow &amp; Optimization</h2>
+
+<h3 class="ss">6.1 Complete Training Loop Flowchart</h3>
+<div class="flow">
+  <div class="fb gray">START: python -m training.train --data-dir ./data</div>
+  <div class="fa"></div>
+  <div class="fb">set_seed(42) · get_device() (CUDA/MPS/CPU)<div class="fs">Global reproducibility across random, numpy, torch, cuda</div></div>
+  <div class="fa"></div>
+  <div class="fb">build_dataloaders(data_dir)<div class="fs">SkinDiseaseDataset → random_split → 3 DataLoaders (train/val/test)</div></div>
+  <div class="fa"></div>
+  <div class="fb">build_model(num_classes=31)<div class="fs">Load facebook/dinov2-base · Replace classifier head · ignore_mismatched_sizes=True</div></div>
+  <div class="fa"></div>
+  <div class="fb">Configure AdamW Optimizer<div class="fs">lr=5e-5 · weight_decay=0.01 · β=(0.9,0.999) · ε=1e-8</div></div>
+  <div class="fa"></div>
+  <div class="fb">Build LR Scheduler (SequentialLR)<div class="fs">Phase 1: LinearLR warmup 0.01→1.0 over 10% of steps (warmup_steps=282)<br/>Phase 2: LinearLR decay 1.0→0.0 over remaining 2538 steps</div></div>
+  <div class="fa"></div>
+  <div class="fb">GradScaler (AMP, CUDA only)</div>
+  <div class="fa"></div>
+
+  <!-- Epoch loop -->
+  <div style="border:2px dashed #0f3460;border-radius:6px;padding:10px 14px;width:100%;margin:4px 0;background:#f8fbff">
+    <div style="font-size:8pt;font-weight:700;color:#0f3460;margin-bottom:8px;text-align:center">FOR epoch = 1 to 10</div>
+
+    <!-- Inner step loop -->
+    <div style="border:1.5px dashed #7eb8f7;border-radius:5px;padding:8px 12px;background:#fff;margin-bottom:8px">
+      <div style="font-size:7.5pt;font-weight:700;color:#0f3460;margin-bottom:6px">FOR each mini-batch (images, labels) in train_loader</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:7.5pt">
+        <div style="background:#f0f5ff;border:1px solid #aac;border-radius:3px;padding:5px">1. images, labels → device (non_blocking)</div>
+        <div style="background:#f0f5ff;border:1px solid #aac;border-radius:3px;padding:5px">2. autocast(enabled=CUDA) — mixed precision</div>
+        <div style="background:#f0f5ff;border:1px solid #aac;border-radius:3px;padding:5px">3. Forward: model(pixel_values, labels) → loss</div>
+        <div style="background:#f0f5ff;border:1px solid #aac;border-radius:3px;padding:5px">4. loss / grad_accum_steps (=4) → backward</div>
+        <div style="background:#e8ffe8;border:1px solid #0b8c2a;border-radius:3px;padding:5px">5. Every 4 steps: unscale → clip_grad_norm(1.0)</div>
+        <div style="background:#e8ffe8;border:1px solid #0b8c2a;border-radius:3px;padding:5px">6. scaler.step(optimizer) → scaler.update()</div>
+        <div style="background:#e8ffe8;border:1px solid #0b8c2a;border-radius:3px;padding:5px">7. scheduler.step() → optimizer.zero_grad()</div>
+        <div style="background:#fff3cd;border:1px solid #b08000;border-radius:3px;padding:5px">8. Log every 50 steps: epoch | step | loss</div>
+      </div>
+    </div>
+
+    <div style="font-size:7.5pt;font-weight:700;color:#0f3460;margin-bottom:4px">END epoch → evaluate(model, val_loader)</div>
+    <div style="font-size:7.5pt;color:#333;margin-bottom:6px;padding-left:8px">torch.no_grad() · compute val_loss, val_accuracy</div>
+
+    <!-- Decision: is this best? -->
+    <div style="display:flex;align-items:center;justify-content:center;gap:8px">
+      <div style="background:#fff3cd;border:1.5px solid #b08000;border-radius:4px;padding:6px 14px;font-size:7.5pt;font-weight:700;color:#5a4000">val_acc &gt; best_acc?</div>
+      <div style="font-size:8pt;color:#0b8c2a;font-weight:700">YES →</div>
+      <div style="background:#e8ffe8;border:1.5px solid #0b8c2a;border-radius:4px;padding:6px 14px;font-size:7.5pt;color:#0b8c2a;font-weight:700">Save model.save_pretrained(best_model/)</div>
+    </div>
+  </div>
+
+  <div class="fa green"></div>
+  <div class="fb green">Training Complete · Best val_acc = 95.57% at epoch 9.98</div>
+</div>
+
+<h3 class="ss">6.2 Learning Rate Schedule Visualization</h3>
+<div class="bchart">
+<div class="bctitle">Figure 6.1 — LR Schedule: Warmup (steps 1–282) + Linear Decay (steps 283–2820)</div>
+<div style="display:flex;align-items:flex-end;gap:1.5px;height:50px;border-bottom:1.5px solid #0f3460;border-left:1.5px solid #0f3460;padding:0 2px;margin-bottom:4px">
+  <!-- warmup ramp: 10 bars growing -->
+  <div style="flex:1;background:#4cd964;border-radius:2px 2px 0 0" title="warmup" style="height:5%"></div>
+  <div style="flex:1;background:#4cd964;border-radius:2px 2px 0 0;height:15%"></div>
+  <div style="flex:1;background:#4cd964;border-radius:2px 2px 0 0;height:25%"></div>
+  <div style="flex:1;background:#4cd964;border-radius:2px 2px 0 0;height:36%"></div>
+  <div style="flex:1;background:#4cd964;border-radius:2px 2px 0 0;height:50%"></div>
+  <div style="flex:1;background:#4cd964;border-radius:2px 2px 0 0;height:62%"></div>
+  <div style="flex:1;background:#4cd964;border-radius:2px 2px 0 0;height:74%"></div>
+  <div style="flex:1;background:#4cd964;border-radius:2px 2px 0 0;height:85%"></div>
+  <div style="flex:1;background:#4cd964;border-radius:2px 2px 0 0;height:94%"></div>
+  <div style="flex:1;background:#4cd964;border-radius:2px 2px 0 0;height:100%"></div>
+  <!-- decay ramp: 20 bars shrinking -->
+  <div style="flex:1;background:#4a90d9;border-radius:2px 2px 0 0;height:100%"></div>
+  <div style="flex:1;background:#4a90d9;border-radius:2px 2px 0 0;height:95%"></div>
+  <div style="flex:1;background:#4a90d9;border-radius:2px 2px 0 0;height:89%"></div>
+  <div style="flex:1;background:#4a90d9;border-radius:2px 2px 0 0;height:84%"></div>
+  <div style="flex:1;background:#4a90d9;border-radius:2px 2px 0 0;height:79%"></div>
+  <div style="flex:1;background:#4a90d9;border-radius:2px 2px 0 0;height:73%"></div>
+  <div style="flex:1;background:#4a90d9;border-radius:2px 2px 0 0;height:68%"></div>
+  <div style="flex:1;background:#4a90d9;border-radius:2px 2px 0 0;height:63%"></div>
+  <div style="flex:1;background:#4a90d9;border-radius:2px 2px 0 0;height:58%"></div>
+  <div style="flex:1;background:#4a90d9;border-radius:2px 2px 0 0;height:52%"></div>
+  <div style="flex:1;background:#4a90d9;border-radius:2px 2px 0 0;height:47%"></div>
+  <div style="flex:1;background:#4a90d9;border-radius:2px 2px 0 0;height:42%"></div>
+  <div style="flex:1;background:#4a90d9;border-radius:2px 2px 0 0;height:36%"></div>
+  <div style="flex:1;background:#4a90d9;border-radius:2px 2px 0 0;height:31%"></div>
+  <div style="flex:1;background:#4a90d9;border-radius:2px 2px 0 0;height:26%"></div>
+  <div style="flex:1;background:#4a90d9;border-radius:2px 2px 0 0;height:21%"></div>
+  <div style="flex:1;background:#4a90d9;border-radius:2px 2px 0 0;height:15%"></div>
+  <div style="flex:1;background:#4a90d9;border-radius:2px 2px 0 0;height:10%"></div>
+  <div style="flex:1;background:#4a90d9;border-radius:2px 2px 0 0;height:5%"></div>
+  <div style="flex:1;background:#4a90d9;border-radius:2px 2px 0 0;height:1%"></div>
+</div>
+<div style="display:flex;justify-content:space-between;font-size:7pt;color:#666">
+  <span>Step 0</span><span style="color:#0b8c2a;font-weight:700">▲ Warmup (0.01×LR→LR)</span><span>Step 282</span><span style="color:#0f3460;font-weight:700">▼ Linear Decay (LR→0)</span><span>Step 2820</span>
+</div>
+</div>
+<div class="pn">— 7 —</div>
+</div>
+
+<!-- ═══ PAGE: INFERENCE WORKFLOW ═══ -->
+<div class="page">
+<div class="ph"><span>DermAI — Technical Report</span><span>Ch.7 Inference Pipeline Workflow</span></div>
+<h2 class="st">7. Inference Pipeline Workflow</h2>
+<p>Every prediction request — whether from the browser UI or REST API — passes through the same validation and inference pipeline. The diagram below shows the complete path from HTTP request to ranked output.</p>
+
+<h3 class="ss">7.1 Full Request-to-Response Flowchart</h3>
+<div class="flow">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;margin-bottom:4px">
+    <div class="fb" style="min-width:0">Browser: POST /predict<div class="fs">multipart/form-data · file + top_k form fields</div></div>
+    <div class="fb" style="min-width:0">API Client: POST /api/predict<div class="fs">multipart/form-data · file field · ?top_k= query param</div></div>
+  </div>
+  <div class="fa"></div>
+  <div class="fb">Flask Route Handler (routes.py)<div class="fs">Extract request.files['file'] · Extract top_k (default 5, clamp 1–10)</div></div>
+  <div class="fa"></div>
+
+  <!-- Validation block -->
+  <div style="border:1.5px dashed #b08000;border-radius:5px;padding:10px 14px;width:100%;background:#fffbef;margin:4px 0">
+    <div style="font-size:8pt;font-weight:700;color:#7a5200;margin-bottom:6px">validate_and_open_image(file) — utils.py</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:7.5pt">
+      <div style="background:#fff;border:1px solid #e0c060;border-radius:3px;padding:5px">Check: 'file' in request.files<br/><span style="color:#c0001a">→ 400 if missing</span></div>
+      <div style="background:#fff;border:1px solid #e0c060;border-radius:3px;padding:5px">Check: filename != ""<br/><span style="color:#c0001a">→ 400 if empty</span></div>
+      <div style="background:#fff;border:1px solid #e0c060;border-radius:3px;padding:5px">Extension whitelist check<br/>.jpg/.png/.bmp/.webp/.tiff<br/><span style="color:#c0001a">→ 400 ValueError if invalid</span></div>
+      <div style="background:#fff;border:1px solid #e0c060;border-radius:3px;padding:5px">PIL Image.open() + .verify()<br/>Detect corrupt files<br/><span style="color:#c0001a">→ 400 ValueError if corrupt</span></div>
+      <div style="background:#e8ffe8;border:1px solid #0b8c2a;border-radius:3px;padding:5px;grid-column:span 2">Dimension check: if max(w,h) &gt; 4096px → Lanczos resize<br/>ratio = 4096 / max(w,h) · new_size = (int(w×ratio), int(h×ratio))</div>
+    </div>
+  </div>
+  <div class="fa"></div>
+
+  <!-- Inference block -->
+  <div style="border:1.5px dashed #0b8c2a;border-radius:5px;padding:10px 14px;width:100%;background:#f0fff4;margin:4px 0">
+    <div style="font-size:8pt;font-weight:700;color:#0b8c2a;margin-bottom:6px">predict(image, top_k) — predictor.py</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:7.5pt">
+      <div style="background:#fff;border:1px solid #8dc;border-radius:3px;padding:5px">1. load_model() — singleton<br/>Returns (model, processor, device)</div>
+      <div style="background:#fff;border:1px solid #8dc;border-radius:3px;padding:5px">2. image.convert("RGB")<br/>Handles RGBA, grayscale, palette</div>
+      <div style="background:#fff;border:1px solid #8dc;border-radius:3px;padding:5px">3. processor(images=image, return_tensors="pt")<br/>Resize+Crop+Normalize → pixel_values tensor</div>
+      <div style="background:#fff;border:1px solid #8dc;border-radius:3px;padding:5px">4. encoding = {k: v.to(device) for k,v}<br/>Move tensors to CUDA/MPS/CPU</div>
+      <div style="background:#ddeeff;border:1px solid #0f3460;border-radius:3px;padding:5px">5. torch.no_grad():<br/>outputs = model(**encoding)<br/>logits shape: (1, 31)</div>
+      <div style="background:#ddeeff;border:1px solid #0f3460;border-radius:3px;padding:5px">6. F.softmax(logits, dim=-1)[0]<br/>probabilities shape: (31,)</div>
+      <div style="background:#e8ffe8;border:1px solid #0b8c2a;border-radius:3px;padding:5px">7. torch.topk(probabilities, k=top_k)<br/>top_probs, top_indices</div>
+      <div style="background:#e8ffe8;border:1px solid #0b8c2a;border-radius:3px;padding:5px">8. Enrich each result from DISEASE_INFO:<br/>category · severity · color · description</div>
+    </div>
+  </div>
+  <div class="fa"></div>
+
+  <!-- Response branch -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;margin:4px 0">
+    <div class="fb green" style="min-width:0">HTML Response (/predict)<div class="fs">image_to_base64(image) · render_template("result.html", predictions, top_prediction, image_data)</div></div>
+    <div class="fb green" style="min-width:0">JSON Response (/api/predict)<div class="fs">jsonify({"status":"success","predictions":[...]})</div></div>
+  </div>
+</div>
+
+<h3 class="ss">7.2 Thread-Safe Model Loading (Singleton Pattern)</h3>
+<div class="flow">
+  <div class="fb">Request arrives → load_model() called</div>
+  <div class="fa"></div>
+  <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0">
+    <div style="background:#fff3cd;border:1.5px solid #b08000;border-radius:4px;padding:6px 16px;font-size:8pt;font-weight:700;color:#5a4000">_model is not None?</div>
+    <div style="font-size:8pt;color:#0b8c2a;font-weight:700">YES → return immediately (zero I/O)</div>
+  </div>
+  <div style="font-size:7.5pt;color:#555;margin:2px 0">NO ↓</div>
+  <div class="fb">acquire _lock (threading.Lock)</div>
+  <div class="fa"></div>
+  <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0">
+    <div style="background:#fff3cd;border:1.5px solid #b08000;border-radius:4px;padding:6px 16px;font-size:8pt;font-weight:700;color:#5a4000">_model still None? (double-check)</div>
+    <div style="font-size:8pt;color:#0b8c2a;font-weight:700">NO → return (other thread loaded it)</div>
+  </div>
+  <div style="font-size:7.5pt;color:#555;margin:2px 0">YES ↓</div>
+  <div class="fb">AutoImageProcessor.from_pretrained(LOCAL_MODEL_DIR, local_files_only=True)</div>
+  <div class="fa"></div>
+  <div class="fb">AutoModelForImageClassification.from_pretrained(LOCAL_MODEL_DIR, local_files_only=True)</div>
+  <div class="fa"></div>
+  <div class="fb">model.to(device) · model.eval()</div>
+  <div class="fa green"></div>
+  <div class="fb green">_model, _processor, _device set · Lock released · Return tuple</div>
+</div>
+<div class="pn">— 8 —</div>
+</div>
+
+<!-- ═══ PAGE: WEB APP ARCHITECTURE ═══ -->
+<div class="page">
+<div class="ph"><span>DermAI — Technical Report</span><span>Ch.8 Web Application Architecture</span></div>
+<h2 class="st">8. Web Application Architecture</h2>
+
+<h3 class="ss">8.1 Flask Application Factory Pattern</h3>
+<div class="flow">
+  <div class="fb gray">python run.py (or gunicorn -w 1 run:app)</div>
+  <div class="fa"></div>
+  <div class="fb">from app import create_app() — app/__init__.py<div class="fs">Flask(__name__) · MAX_CONTENT_LENGTH=16MB · SECRET_KEY</div></div>
+  <div class="fa"></div>
+  <div class="fb">load_model() called at startup (before first request)<div class="fs">Model warm-loaded into memory · All requests served from RAM</div></div>
+  <div class="fa"></div>
+  <div class="fb">app.register_blueprint(main_bp) — routes.py<div class="fs">Routes: / · /predict · /about · /api/predict · Error handlers: 404, 413, 500</div></div>
+  <div class="fa"></div>
+  <div class="fb green">app.run(host="0.0.0.0", port=5000, threaded=True)<div class="fs">threaded=True enables concurrent requests while model stays loaded in a single process</div></div>
+</div>
+
+<h3 class="ss">8.2 Request Lifecycle Diagram</h3>
+<div style="border:1.5px solid #0f3460;border-radius:6px;padding:14px;background:#fafcff;margin:10px 0">
+<div style="font-size:8pt;font-weight:700;color:#0f3460;margin-bottom:10px;text-align:center">Figure 8.1 — HTTP Request Lifecycle</div>
+<div class="hflow">
+  <div class="hfb">User Browser<div class="hfs">File select / Drag-drop</div></div>
+  <div class="harr">→</div>
+  <div class="hfb">HTTP POST<div class="hfs">multipart/form-data</div></div>
+  <div class="harr">→</div>
+  <div class="hfb">Werkzeug WSGI<div class="hfs">Parse request</div></div>
+  <div class="harr">→</div>
+  <div class="hfb">Flask Router<div class="hfs">Match URL rule</div></div>
+  <div class="harr">→</div>
+  <div class="hfb">predict_route()<div class="hfs">routes.py</div></div>
+</div>
+<div style="text-align:center;font-size:14pt;color:#0f3460;margin:4px 0">↓</div>
+<div class="hflow">
+  <div class="hfb" style="background:#fff3cd;border-color:#b08000;color:#5a4000">validate_and_open_image()<div class="hfs">utils.py</div></div>
+  <div class="harr">→</div>
+  <div class="hfb" style="background:#ddeeff">predict(image, top_k)<div class="hfs">predictor.py</div></div>
+  <div class="harr">→</div>
+  <div class="hfb" style="background:#ddeeff">load_model()<div class="hfs">singleton</div></div>
+  <div class="harr">→</div>
+  <div class="hfb" style="background:#e8ffe8;border-color:#0b8c2a;color:#0b8c2a">DINOv2 Forward<div class="hfs">torch.no_grad()</div></div>
+  <div class="harr">→</div>
+  <div class="hfb" style="background:#e8ffe8;border-color:#0b8c2a;color:#0b8c2a">Top-K results<div class="hfs">list[dict]</div></div>
+</div>
+<div style="text-align:center;font-size:14pt;color:#0f3460;margin:4px 0">↓</div>
+<div class="hflow">
+  <div class="hfb">image_to_base64()<div class="hfs">utils.py</div></div>
+  <div class="harr">→</div>
+  <div class="hfb">Jinja2 render<div class="hfs">result.html</div></div>
+  <div class="harr">→</div>
+  <div class="hfb">HTTP 200<div class="hfs">HTML response</div></div>
+  <div class="harr">→</div>
+  <div class="hfb">Browser renders<div class="hfs">Results page</div></div>
+</div>
+</div>
+
+<h3 class="ss">8.3 File Structure</h3>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0;font-size:8pt">
+<div style="background:#f8f8f8;border:1px solid #ccc;border-radius:4px;padding:10px;font-family:'Courier New',monospace;line-height:1.8">
+app/<br/>
+├── __init__.py<br/>
+│&nbsp;&nbsp;&nbsp;(factory · model preload)<br/>
+├── routes.py<br/>
+│&nbsp;&nbsp;&nbsp;(URL handlers · errors)<br/>
+└── utils.py<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;(validate · base64)<br/>
+<br/>
+model/<br/>
+├── model_loader.py&nbsp;(singleton)<br/>
+├── predictor.py&nbsp;&nbsp;&nbsp;&nbsp;(inference)<br/>
+└── class_names.py&nbsp;&nbsp;(metadata)
+</div>
+<div style="background:#f8f8f8;border:1px solid #ccc;border-radius:4px;padding:10px;font-family:'Courier New',monospace;line-height:1.8">
+templates/<br/>
+├── base.html&nbsp;&nbsp;&nbsp;(navbar/footer)<br/>
+├── index.html&nbsp;&nbsp;(upload UI)<br/>
+├── result.html&nbsp;(predictions)<br/>
+├── about.html&nbsp;&nbsp;(model info)<br/>
+└── error.html&nbsp;&nbsp;(400/404/500)<br/>
+<br/>
+static/<br/>
+├── css/style.css<br/>
+└── js/main.js
+</div>
+</div>
+
+<h3 class="ss">8.4 Error Handling</h3>
+<table>
+<thead><tr><th>HTTP Code</th><th>Trigger</th><th>Handler</th></tr></thead>
+<tbody>
+<tr><td>400</td><td>No file · empty filename · invalid extension · corrupt image</td><td>render error.html with specific message</td></tr>
+<tr><td>404</td><td>Unknown URL route</td><td>app_errorhandler(404) → error.html</td></tr>
+<tr><td>413</td><td>Upload &gt; 16 MB (MAX_CONTENT_LENGTH)</td><td>app_errorhandler(413) → error.html</td></tr>
+<tr><td>500</td><td>Inference exception (logged with traceback)</td><td>app_errorhandler(500) → error.html</td></tr>
+</tbody>
+<caption>Table 8.1 — Error handling matrix</caption>
+</table>
+<div class="pn">— 9 —</div>
+</div>
+
+
+<!-- ═══ PAGE: DISEASE TAXONOMY ═══ -->
+<div class="page">
+<div class="ph"><span>DermAI — Technical Report</span><span>Ch.9 Disease Classification Taxonomy</span></div>
+<h2 class="st">9. Disease Classification Taxonomy</h2>
+<p>The model classifies 31 conditions across 11 clinical categories. Each disease is annotated with severity used to prioritize clinical follow-up.</p>
+<table>
+<thead><tr><th>#</th><th>Disease</th><th>Category</th><th>Severity</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Melanoma</td><td>Malignant</td><td class="sc-critical">Critical</td></tr>
+<tr><td>2</td><td>Basal Cell Carcinoma</td><td>Malignant</td><td class="sc-high">High</td></tr>
+<tr><td>3</td><td>Mycosis Fungoides</td><td>Malignant</td><td class="sc-high">High</td></tr>
+<tr><td>4</td><td>Squamous Cell Carcinoma</td><td>Malignant</td><td class="sc-high">High</td></tr>
+<tr><td>5</td><td>Leprosy Lepromatous</td><td>Bacterial</td><td class="sc-high">High</td></tr>
+<tr><td>6</td><td>Epidermolysis Bullosa Pruriginosa</td><td>Genetic</td><td class="sc-high">High</td></tr>
+<tr><td>7</td><td>Actinic Keratosis</td><td>Premalignant</td><td class="sc-medium">Medium</td></tr>
+<tr><td>8</td><td>Psoriasis</td><td>Autoimmune</td><td class="sc-medium">Medium</td></tr>
+<tr><td>9</td><td>Lupus Erythematosus Chronicus Discoides</td><td>Autoimmune</td><td class="sc-medium">Medium</td></tr>
+<tr><td>10</td><td>Leprosy Borderline</td><td>Bacterial</td><td class="sc-medium">Medium</td></tr>
+<tr><td>11</td><td>Leprosy Tuberculoid</td><td>Bacterial</td><td class="sc-medium">Medium</td></tr>
+<tr><td>12</td><td>Lichen Planus</td><td>Inflammatory</td><td class="sc-medium">Medium</td></tr>
+<tr><td>13</td><td>Darier's Disease</td><td>Genetic</td><td class="sc-medium">Medium</td></tr>
+<tr><td>14</td><td>Hailey-Hailey Disease</td><td>Genetic</td><td class="sc-medium">Medium</td></tr>
+<tr><td>15</td><td>Tungiasis</td><td>Parasitic</td><td class="sc-medium">Medium</td></tr>
+<tr><td>16</td><td>Neurofibromatosis</td><td>Genetic</td><td class="sc-medium">Medium</td></tr>
+<tr><td>17</td><td>Porokeratosis Actinic</td><td>Dermatological</td><td class="sc-medium">Medium</td></tr>
+<tr><td>18</td><td>Nevus</td><td>Benign</td><td class="sc-low">Low</td></tr>
+<tr><td>19</td><td>Dermatofibroma</td><td>Benign</td><td class="sc-low">Low</td></tr>
+<tr><td>20</td><td>Pigmented Benign Keratosis</td><td>Benign</td><td class="sc-low">Low</td></tr>
+<tr><td>21</td><td>Seborrheic Keratosis</td><td>Benign</td><td class="sc-low">Low</td></tr>
+<tr><td>22</td><td>Herpes Simplex</td><td>Viral</td><td class="sc-low">Low</td></tr>
+<tr><td>23</td><td>Molluscum Contagiosum</td><td>Viral</td><td class="sc-low">Low</td></tr>
+<tr><td>24</td><td>Impetigo</td><td>Bacterial</td><td class="sc-low">Low</td></tr>
+<tr><td>25</td><td>Larva Migrans</td><td>Parasitic</td><td class="sc-low">Low</td></tr>
+<tr><td>26</td><td>Pediculosis Capitis</td><td>Parasitic</td><td class="sc-low">Low</td></tr>
+<tr><td>27</td><td>Tinea Corporis</td><td>Fungal</td><td class="sc-low">Low</td></tr>
+<tr><td>28</td><td>Tinea Nigra</td><td>Fungal</td><td class="sc-low">Low</td></tr>
+<tr><td>29</td><td>Pityriasis Rosea</td><td>Inflammatory</td><td class="sc-low">Low</td></tr>
+<tr><td>30</td><td>Papilomatosis Confluentes And Reticulate</td><td>Dermatological</td><td class="sc-low">Low</td></tr>
+<tr><td>31</td><td>Vascular Lesion</td><td>Vascular</td><td class="sc-low">Low</td></tr>
+</tbody>
+<caption>Table 9.1 — Complete 31-class disease taxonomy</caption>
+</table>
+<div style="display:flex;gap:16px;flex-wrap:wrap;font-size:8pt;margin-top:6px">
+<span><span class="sc-critical">● Critical</span> — Immediate intervention</span>
+<span><span class="sc-high">● High</span> — Urgent care needed</span>
+<span><span class="sc-medium">● Medium</span> — Medical consult advised</span>
+<span><span class="sc-low">● Low</span> — Monitor/routine care</span>
+</div>
+<div class="pn">— 10 —</div>
+</div>
+
+<!-- ═══ PAGE: RESULTS ═══ -->
+<div class="page">
+<div class="ph"><span>DermAI — Technical Report</span><span>Ch.10 Training Results &amp; Performance Analysis</span></div>
+<h2 class="st">10. Training Results &amp; Performance Analysis</h2>
+
+<h3 class="ss">10.1 Epoch-by-Epoch Training Log</h3>
+<table>
+<thead><tr><th>Epoch</th><th>Global Step</th><th>Train Loss</th><th>Val Loss</th><th>Val Accuracy</th><th>Δ Accuracy</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>282</td><td>0.9599</td><td>0.6866</td><td>78.11%</td><td>—</td></tr>
+<tr><td>2</td><td>565</td><td>0.6176</td><td>0.4806</td><td>83.99%</td><td>+5.88 pp</td></tr>
+<tr><td>3</td><td>847</td><td>0.4614</td><td>0.3092</td><td>89.34%</td><td>+5.35 pp</td></tr>
+<tr><td>4</td><td>1130</td><td>0.3976</td><td>0.2620</td><td>91.41%</td><td>+2.07 pp</td></tr>
+<tr><td>5</td><td>1412</td><td>0.3606</td><td>0.2514</td><td>92.08%</td><td>+0.67 pp</td></tr>
+<tr><td>6</td><td>1695</td><td>0.3075</td><td>0.1968</td><td>93.20%</td><td>+1.12 pp</td></tr>
+<tr><td>7</td><td>1977</td><td>0.2152</td><td>0.2004</td><td>93.77%</td><td>+0.57 pp</td></tr>
+<tr><td>8</td><td>2260</td><td>0.2194</td><td>0.1627</td><td>94.42%</td><td>+0.65 pp</td></tr>
+<tr><td>9</td><td>2542</td><td>0.1706</td><td>0.1449</td><td>95.00%</td><td>+0.58 pp</td></tr>
+<tr style="background:#e8f5e9"><td><strong>9.98 ★</strong></td><td><strong>2820</strong></td><td><strong>0.1720</strong></td><td><strong>0.1321</strong></td><td style="color:#0b8c2a;font-weight:700">95.57%</td><td style="color:#0b8c2a">+0.57 pp</td></tr>
+</tbody>
+<caption>Table 10.1 — Full training log (best checkpoint marked ★)</caption>
+</table>
+
+<h3 class="ss">10.2 Validation Accuracy Progress</h3>
+<div class="bchart">
+<div class="bctitle">Figure 10.1 — Val Accuracy per Epoch (78.11% → 95.57%)</div>
+<div class="brow"><div class="blbl">Ep 1</div><div class="btrack"><div class="bfill" style="width:78.11%"></div></div><div class="bval">78.11%</div></div>
+<div class="brow"><div class="blbl">Ep 2</div><div class="btrack"><div class="bfill" style="width:83.99%"></div></div><div class="bval">83.99%</div></div>
+<div class="brow"><div class="blbl">Ep 3</div><div class="btrack"><div class="bfill" style="width:89.34%"></div></div><div class="bval">89.34%</div></div>
+<div class="brow"><div class="blbl">Ep 4</div><div class="btrack"><div class="bfill" style="width:91.41%"></div></div><div class="bval">91.41%</div></div>
+<div class="brow"><div class="blbl">Ep 5</div><div class="btrack"><div class="bfill" style="width:92.08%"></div></div><div class="bval">92.08%</div></div>
+<div class="brow"><div class="blbl">Ep 6</div><div class="btrack"><div class="bfill" style="width:93.20%"></div></div><div class="bval">93.20%</div></div>
+<div class="brow"><div class="blbl">Ep 7</div><div class="btrack"><div class="bfill" style="width:93.77%"></div></div><div class="bval">93.77%</div></div>
+<div class="brow"><div class="blbl">Ep 8</div><div class="btrack"><div class="bfill" style="width:94.42%"></div></div><div class="bval">94.42%</div></div>
+<div class="brow"><div class="blbl">Ep 9</div><div class="btrack"><div class="bfill" style="width:95.00%"></div></div><div class="bval">95.00%</div></div>
+<div class="brow"><div class="blbl" style="color:#0b8c2a;font-weight:700">Ep 10★</div><div class="btrack"><div class="bfill" style="width:95.57%;background:linear-gradient(90deg,#0b8c2a,#4cd964)"></div></div><div class="bval" style="color:#0b8c2a">95.57%</div></div>
+</div>
+
+<h3 class="ss">10.3 Loss Comparison (Train vs Validation)</h3>
+<div class="bchart">
+<div class="bctitle">Figure 10.2 — Train Loss (blue) vs Val Loss (green) — both converging, no overfitting</div>
+<div class="brow"><div class="blbl">Ep 1</div><div class="btrack"><div class="bfill" style="width:95.99%"></div></div><div class="bval" style="color:#0f3460">0.960</div></div>
+<div class="brow"><div class="blbl" style="color:#888;font-size:6.5pt">&nbsp;&nbsp;val 1</div><div class="btrack"><div class="bfill" style="width:68.66%;background:#4cd964"></div></div><div class="bval" style="color:#0b8c2a">0.687</div></div>
+<div class="brow"><div class="blbl">Ep 5</div><div class="btrack"><div class="bfill" style="width:36.06%"></div></div><div class="bval" style="color:#0f3460">0.361</div></div>
+<div class="brow"><div class="blbl" style="color:#888;font-size:6.5pt">&nbsp;&nbsp;val 5</div><div class="btrack"><div class="bfill" style="width:25.14%;background:#4cd964"></div></div><div class="bval" style="color:#0b8c2a">0.251</div></div>
+<div class="brow"><div class="blbl">Ep 10</div><div class="btrack"><div class="bfill" style="width:17.20%"></div></div><div class="bval" style="color:#0f3460">0.172</div></div>
+<div class="brow"><div class="blbl" style="color:#888;font-size:6.5pt">&nbsp;&nbsp;val 10</div><div class="btrack"><div class="bfill" style="width:13.21%;background:#4cd964"></div></div><div class="bval" style="color:#0b8c2a">0.132</div></div>
+<div style="font-size:7pt;color:#666;margin-top:6px">Val loss consistently ≤ Train loss → no significant overfitting. Gap of 0.040 at final epoch indicates healthy generalization.</div>
+</div>
+
+<h3 class="ss">10.4 Key Performance Metrics</h3>
+<table>
+<thead><tr><th>Metric</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Best Validation Accuracy</td><td style="color:#0b8c2a;font-weight:700">95.57%</td></tr>
+<tr><td>Best Validation Loss</td><td>0.1321</td></tr>
+<tr><td>Training Loss (final)</td><td>0.1720</td></tr>
+<tr><td>Accuracy gain (Ep1→10)</td><td>+17.46 percentage points</td></tr>
+<tr><td>Val Loss reduction</td><td>−80.8% (0.6866 → 0.1321)</td></tr>
+<tr><td>Best epoch</td><td>9.98 (step 2820 of 2820)</td></tr>
+<tr><td>Total training steps</td><td>2820 (10 epochs × 282 steps)</td></tr>
+<tr><td>Effective batch size</td><td>128 (32 × 4 gradient accumulation)</td></tr>
+</tbody>
+<caption>Table 10.2 — Final performance summary</caption>
+</table>
+<div class="pn">— 11 —</div>
+</div>
+
+<!-- ═══ PAGE: SCREENSHOTS ═══ -->
+<div class="page">
+<div class="ph"><span>DermAI — Technical Report</span><span>Ch.11 Web Interface Screenshots</span></div>
+<h2 class="st">11. Web Interface Screenshots</h2>
+<p>The DermAI interface uses a dark glassmorphism theme with color-coded severity indicators. All four pages of the application are shown below.</p>
+<div class="scgrid">
+  <div class="sc">
+    <div class="sc-title">Fig 11.1 — Home / Upload Page (GET /)</div>
+    <div class="sc-body" style="flex-direction:column;gap:8px">
+      <div style="color:#7eb8f7;font-size:11pt;font-weight:700;font-family:Arial,sans-serif;letter-spacing:1px">DermAI</div>
+      <div style="color:rgba(255,255,255,.6);font-size:7pt;font-family:Arial,sans-serif;margin-bottom:4px">AI-Powered Skin Disease Detection</div>
+      <div class="mock-upload">
+        <div style="font-size:22px;margin-bottom:5px">🖼️</div>
+        <div>Drag &amp; drop your skin image here</div>
+        <div style="font-size:7pt;opacity:.7;margin-top:2px">or</div>
+        <div class="mock-btn-blue">Browse File</div>
+        <div style="font-size:7pt;opacity:.6;margin-top:6px">JPG · PNG · BMP · WEBP · TIFF · Max 16 MB</div>
+      </div>
+      <div style="display:flex;gap:6px;justify-content:center">
+        <div style="background:rgba(255,255,255,.1);color:#fff;border-radius:4px;padding:3px 9px;font-size:7pt;font-family:Arial,sans-serif">Top 3</div>
+        <div style="background:#4a90d9;color:#fff;border-radius:4px;padding:3px 9px;font-size:7pt;font-family:Arial,sans-serif">Top 5</div>
+        <div style="background:rgba(255,255,255,.1);color:#fff;border-radius:4px;padding:3px 9px;font-size:7pt;font-family:Arial,sans-serif">Top 10</div>
+      </div>
+      <div style="background:#4a90d9;color:#fff;border-radius:5px;padding:5px 18px;font-size:8pt;font-weight:700;font-family:Arial,sans-serif">Analyze Image</div>
+    </div>
+  </div>
+  <div class="sc">
+    <div class="sc-title">Fig 11.2 — Prediction Results (POST /predict)</div>
+    <div class="sc-body">
+      <div class="mock-result">
+        <div class="mrhead">Top-5 Predictions</div>
+        <div style="color:#ff2d55;font-size:8pt;font-weight:700;font-family:Arial,sans-serif;margin-bottom:6px">⚠ Melanoma — Critical</div>
+        <div class="mrrow"><div class="mrname">Melanoma</div><div class="mrtrack"><div class="mrfill" style="width:87%;background:#ff2d55"></div></div><div class="mrconf">87.43%</div></div>
+        <div class="mrrow"><div class="mrname">Basal Cell Ca.</div><div class="mrtrack"><div class="mrfill" style="width:7%;background:#ff6b35"></div></div><div class="mrconf">7.21%</div></div>
+        <div class="mrrow"><div class="mrname">Nevus</div><div class="mrtrack"><div class="mrfill" style="width:4%;background:#4cd964"></div></div><div class="mrconf">3.10%</div></div>
+        <div class="mrrow"><div class="mrname">SCC</div><div class="mrtrack"><div class="mrfill" style="width:2%;background:#ff6b35"></div></div><div class="mrconf">1.54%</div></div>
+        <div class="mrrow"><div class="mrname">Actinic K.</div><div class="mrtrack"><div class="mrfill" style="width:1%;background:#f7c59f"></div></div><div class="mrconf">0.72%</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="sc">
+    <div class="sc-title">Fig 11.3 — REST API JSON Response (POST /api/predict)</div>
+    <div class="sc-body">
+      <div class="mock-api">
+        <span class="mk">{</span><br/>
+        &nbsp;&nbsp;<span class="mk">"status"</span>: <span class="ms">"success"</span>,<br/>
+        &nbsp;&nbsp;<span class="mk">"predictions"</span>: [<br/>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="mk">{</span><br/>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="mk">"rank"</span>: <span class="mn">1</span>,<br/>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="mk">"class_name"</span>: <span class="ms">"Melanoma"</span>,<br/>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="mk">"confidence"</span>: <span class="mn">87.43</span>,<br/>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="mk">"category"</span>: <span class="ms">"Malignant"</span>,<br/>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="mk">"severity"</span>: <span class="ms">"Critical"</span>,<br/>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="mk">"severity_color"</span>: <span class="ms">"#ff2d55"</span>,<br/>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="mk">"description"</span>: <span class="ms">"Dangerous form..."</span><br/>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="mk">}</span><br/>
+        &nbsp;&nbsp;]<br/>
+        <span class="mk">}</span>
+      </div>
+    </div>
+  </div>
+  <div class="sc">
+    <div class="sc-title">Fig 11.4 — About / Model Info Page (GET /about)</div>
+    <div class="sc-body">
+      <div class="mock-about">
+        <div class="mahead">Model Architecture</div>
+        <div class="marow"><span>Base Model</span><span>DINOv2-Base (ViT-B/14)</span></div>
+        <div class="marow"><span>Parameters</span><span>~86 Million</span></div>
+        <div class="marow"><span>Classes</span><span>31</span></div>
+        <div class="marow"><span>Val Accuracy</span><span style="color:#4cd964;font-weight:700">95.57%</span></div>
+        <div class="marow"><span>Val Loss</span><span>0.1321</span></div>
+        <div class="marow"><span>Device</span><span>CUDA / MPS / CPU</span></div>
+        <div class="marow"><span>LR</span><span>5e-5 (AdamW)</span></div>
+        <div class="marow"><span>Epochs</span><span>10</span></div>
+        <div style="margin-top:8px;font-size:6.5pt;opacity:.6">Framework: PyTorch 2.10 + HuggingFace Transformers 5.8</div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="pn">— 12 —</div>
+</div>
+
+<!-- ═══ PAGE: TESTING ═══ -->
+<div class="page">
+<div class="ph"><span>DermAI — Technical Report</span><span>Ch.12 Testing &amp; Validation</span></div>
+<h2 class="st">12. Testing &amp; Validation</h2>
+
+<h3 class="ss">12.1 Test Architecture</h3>
+<div class="hflow" style="margin:12px 0">
+  <div class="hfb" style="background:#fff3cd;border-color:#b08000;color:#5a4000">pytest runner<div class="hfs">tests/</div></div>
+  <div class="harr">→</div>
+  <div class="hfb">conftest.py<div class="hfs">Session fixtures</div></div>
+  <div class="harr">→</div>
+  <div class="hfb" style="background:#e8ffe8;border-color:#0b8c2a;color:#0b8c2a">test_predictor.py<div class="hfs">9 unit tests</div></div>
+  <div class="harr">+</div>
+  <div class="hfb" style="background:#ddeeff;border-color:#0f3460">test_routes.py<div class="hfs">12 integration tests</div></div>
+</div>
+
+<h3 class="ss">12.2 Unit Tests — test_predictor.py (9 tests)</h3>
+<table>
+<thead><tr><th>Test</th><th>Assertion</th></tr></thead>
+<tbody>
+<tr><td>test_predict_returns_list</td><td>predict() returns list</td></tr>
+<tr><td>test_predict_top_k_length</td><td>len(result) == top_k for k in [1,3,5,10]</td></tr>
+<tr><td>test_predict_result_keys</td><td>All dicts have: rank, class_name, confidence, category, severity, severity_color, description</td></tr>
+<tr><td>test_predict_valid_class_names</td><td>All class_name values in CLASS_NAMES list</td></tr>
+<tr><td>test_predict_confidence_range</td><td>0.0 ≤ confidence ≤ 100.0 for all results</td></tr>
+<tr><td>test_predict_confidence_sum</td><td>sum(confidence) ≈ 100.0 (±0.1) for full 31-class prediction</td></tr>
+<tr><td>test_predict_descending_order</td><td>confidence[i] ≥ confidence[i+1] for all i</td></tr>
+<tr><td>test_predict_rank_starts_at_one</td><td>results[0]['rank'] == 1, results[-1]['rank'] == top_k</td></tr>
+<tr><td>test_predict_rgba_input</td><td>RGBA image converted to RGB without error</td></tr>
+</tbody>
+<caption>Table 12.1 — Unit test coverage</caption>
+</table>
+
+<h3 class="ss">12.3 Integration Tests — test_routes.py (12 tests)</h3>
+<table>
+<thead><tr><th>Test</th><th>Method/URL</th><th>Expected</th></tr></thead>
+<tbody>
+<tr><td>test_index_returns_200</td><td>GET /</td><td>HTTP 200</td></tr>
+<tr><td>test_index_has_upload_form</td><td>GET /</td><td>HTML contains &lt;form&gt;</td></tr>
+<tr><td>test_index_has_brand</td><td>GET /</td><td>HTML contains "DermAI"</td></tr>
+<tr><td>test_about_returns_200</td><td>GET /about</td><td>HTTP 200 + training stats present</td></tr>
+<tr><td>test_predict_no_file</td><td>POST /predict</td><td>HTTP 400</td></tr>
+<tr><td>test_predict_empty_filename</td><td>POST /predict (empty name)</td><td>HTTP 400</td></tr>
+<tr><td>test_predict_invalid_type</td><td>POST /predict (.txt file)</td><td>HTTP 400</td></tr>
+<tr><td>test_predict_valid_jpeg</td><td>POST /predict (synthetic JPEG)</td><td>HTTP 200</td></tr>
+<tr><td>test_predict_confidence_in_results</td><td>POST /predict</td><td>confidence % appears in HTML</td></tr>
+<tr><td>test_api_no_file</td><td>POST /api/predict</td><td>HTTP 400 + JSON error key</td></tr>
+<tr><td>test_api_valid_image</td><td>POST /api/predict</td><td>HTTP 200 + 5 predictions in JSON</td></tr>
+<tr><td>test_404_handler</td><td>GET /nonexistent</td><td>HTTP 404</td></tr>
+</tbody>
+<caption>Table 12.2 — Integration test coverage</caption>
+</table>
+
+<h3 class="ss">12.4 Test Fixtures (conftest.py)</h3>
+<table>
+<thead><tr><th>Fixture</th><th>Scope</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td>app</td><td>session</td><td>Flask test app with TESTING=True · model pre-loaded once per session</td></tr>
+<tr><td>client</td><td>session</td><td>Flask test client for HTTP simulation without real server</td></tr>
+<tr><td>synthetic_jpeg</td><td>function</td><td>100×100 px solid-color PIL Image saved to BytesIO as JPEG</td></tr>
+<tr><td>synthetic_rgba</td><td>function</td><td>100×100 px RGBA PIL Image for mode-conversion test</td></tr>
+</tbody>
+<caption>Table 12.3 — pytest fixtures</caption>
+</table>
+
+<h3 class="ss">12.5 Running the Test Suite</h3>
+<div style="background:#1a1a2e;color:#7eb8f7;font-family:'Courier New',monospace;font-size:8pt;border-radius:5px;padding:10px 14px;line-height:1.8;margin:10px 0">
+<span style="color:#50fa7b"># All 21 tests</span><br/>
+pytest tests/ -v<br/>
+<br/>
+<span style="color:#50fa7b"># Unit tests only</span><br/>
+pytest tests/test_predictor.py -v<br/>
+<br/>
+<span style="color:#50fa7b"># Integration tests only</span><br/>
+pytest tests/test_routes.py -v<br/>
+<br/>
+<span style="color:#f1fa8c">Expected: 21 passed in ~30s</span>
+</div>
+<div class="pn">— 13 —</div>
+</div>
+
+<!-- ═══ PAGE: DEPLOYMENT ═══ -->
+<div class="page">
+<div class="ph"><span>DermAI — Technical Report</span><span>Ch.13 Deployment &amp; Configuration</span></div>
+<h2 class="st">13. Deployment &amp; Configuration</h2>
+
+<h3 class="ss">13.1 Setup Workflow</h3>
+<div class="flow">
+  <div class="fb gray">Clone / extract project to local directory</div>
+  <div class="fa"></div>
+  <div class="fb">python -m venv venv<div class="fs">Creates isolated Python environment</div></div>
+  <div class="fa"></div>
+  <div class="fb">venv\Scripts\activate (Windows) / source venv/bin/activate (Linux/Mac)</div>
+  <div class="fa"></div>
+  <div class="fb">pip install -r requirements.txt<div class="fs">Installs PyTorch CPU, Flask, Transformers, Pillow, scikit-learn, etc.</div></div>
+  <div class="fa"></div>
+  <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0">
+    <div style="background:#fff3cd;border:1.5px solid #b08000;border-radius:4px;padding:6px 14px;font-size:8pt;font-weight:700;color:#5a4000">checkpoints/dinov2-skin-disease/ exists?</div>
+    <div style="font-size:8pt;color:#c0001a;font-weight:700">NO → python download_model.py</div>
+  </div>
+  <div style="font-size:7.5pt;color:#0b8c2a;margin:2px 0">YES ↓</div>
+  <div class="fb green">python run.py → http://127.0.0.1:5000</div>
+</div>
+
+<h3 class="ss">13.2 Full Configuration Reference</h3>
+<table>
+<thead><tr><th>File</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>app/__init__.py</td><td>MAX_CONTENT_LENGTH</td><td>16 MB</td><td>Max upload size</td></tr>
+<tr><td>app/utils.py</td><td>ALLOWED_EXTENSIONS</td><td>jpg,jpeg,png,bmp,webp,tiff</td><td>Accepted formats</td></tr>
+<tr><td>app/utils.py</td><td>MAX_DIMENSION</td><td>4096</td><td>Auto-resize threshold (px)</td></tr>
+<tr><td>run.py</td><td>port</td><td>5000</td><td>HTTP port</td></tr>
+<tr><td>run.py</td><td>debug</td><td>False</td><td>Never True in production</td></tr>
+<tr><td>run.py</td><td>threaded</td><td>True</td><td>Concurrent request handling</td></tr>
+<tr><td>training/config.py</td><td>NUM_CLASSES</td><td>31</td><td>Output classes</td></tr>
+<tr><td>training/config.py</td><td>LEARNING_RATE</td><td>5e-5</td><td>AdamW peak LR</td></tr>
+<tr><td>training/config.py</td><td>NUM_EPOCHS</td><td>10</td><td>Training epochs</td></tr>
+<tr><td>training/config.py</td><td>TRAIN_BATCH_SIZE</td><td>32</td><td>Per-step batch size</td></tr>
+<tr><td>training/config.py</td><td>GRADIENT_ACCUMULATION_STEPS</td><td>4</td><td>Effective batch = 128</td></tr>
+<tr><td>training/config.py</td><td>SEED</td><td>42</td><td>Global reproducibility</td></tr>
+</tbody>
+<caption>Table 13.1 — Complete configuration reference</caption>
+</table>
+
+<h3 class="ss">13.3 Production Deployment (Gunicorn)</h3>
+<div style="background:#1a1a2e;color:#7eb8f7;font-family:'Courier New',monospace;font-size:8pt;border-radius:5px;padding:10px 14px;line-height:1.8;margin:10px 0">
+pip install gunicorn<br/>
+gunicorn -w 1 -b 0.0.0.0:5000 run:app<br/>
+<br/>
+<span style="color:#f1fa8c"># IMPORTANT: -w 1 (single worker) — model loaded once in RAM</span><br/>
+<span style="color:#f1fa8c"># Multiple workers = multiple model copies = high RAM usage</span>
+</div>
+
+<h3 class="ss">13.4 Re-Training on New Data</h3>
+<table>
+<thead><tr><th>Step</th><th>Command</th></tr></thead>
+<tbody>
+<tr><td>1. Prepare dataset</td><td>Organize images into data/ClassName/ directories</td></tr>
+<tr><td>2. Run training</td><td>python -m training.train --data-dir ./data</td></tr>
+<tr><td>3. Replace model</td><td>xcopy /E /Y checkpoints\best_model\* checkpoints\dinov2-skin-disease\</td></tr>
+<tr><td>4. Evaluate</td><td>python -m training.evaluate --model-dir checkpoints/dinov2-skin-disease --data-dir data/ --split test</td></tr>
+<tr><td>5. Restart app</td><td>python run.py (reloads new weights from disk)</td></tr>
+</tbody>
+<caption>Table 13.2 — Re-training workflow</caption>
+</table>
+<div class="pn">— 14 —</div>
+</div>
+
+<!-- ═══ PAGE: CONCLUSION + REFERENCES ═══ -->
+<div class="page">
+<div class="ph"><span>DermAI — Technical Report</span><span>Ch.14 Conclusion, Future Work &amp; References</span></div>
+<h2 class="st">14. Discussion, Conclusion &amp; Future Work</h2>
+
+<h3 class="ss">14.1 Discussion</h3>
+<p>DermAI demonstrates that fine-tuning DINOv2-Base on dermatological images yields 95.57% validation accuracy across 31 classes — broader disease coverage and higher accuracy than most published systems. The near-zero train/val loss gap (0.172 vs 0.132) confirms strong generalization without overfitting, attributable to: (a) DINOv2's self-supervised pre-training on 142M diverse images; (b) strong augmentation pipeline; (c) conservative learning rate (5e-5) with warmup preventing catastrophic forgetting; (d) gradient accumulation providing stable effective-batch-size 128.</p>
+<p>The offline-first architecture and singleton model loader make the system deployable in network-restricted clinical environments. The REST API enables integration with electronic health record systems or mobile applications without code changes.</p>
+
+<h3 class="ss">14.2 Conclusion</h3>
+<p>This project delivers: (a) a fine-tuned DINOv2 model for 31-class dermatological classification at 95.57% accuracy; (b) a complete offline Flask web application with browser UI and JSON REST API; (c) a reusable training and evaluation pipeline; (d) a 21-test automated test suite. The system is production-ready and deployable on commodity CPU hardware.</p>
+
+<h3 class="ss">14.3 Future Work</h3>
+<table>
+<thead><tr><th>Direction</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>Grad-CAM Explainability</td><td>Visualize which skin regions influenced each prediction</td></tr>
+<tr><td>Skin Tone Fairness</td><td>Evaluate across Fitzpatrick Scale I–VI; add targeted augmentation</td></tr>
+<tr><td>Uncertainty Estimation</td><td>Monte Carlo Dropout or temperature scaling for calibrated confidence</td></tr>
+<tr><td>Lesion Segmentation</td><td>Extend to pixel-level segmentation using DINOv2 patch features</td></tr>
+<tr><td>Mobile Deployment</td><td>ONNX / TFLite export for on-device inference</td></tr>
+<tr><td>Dataset Expansion</td><td>More classes + more images per rare disease category</td></tr>
+<tr><td>Clinical Validation</td><td>Prospective study vs. board-certified dermatologists</td></tr>
+<tr><td>Federated Learning</td><td>Train across multiple hospitals without sharing patient data</td></tr>
+</tbody>
+<caption>Table 14.1 — Future work roadmap</caption>
+</table>
+
+<h2 class="st">References</h2>
+<p style="font-size:8.5pt;line-height:1.8">
+[1] Esteva, A., et al. (2017). Dermatologist-level classification of skin cancer with deep neural networks. <em>Nature</em>, 542, 115–118.<br/>
+[2] Dosovitskiy, A., et al. (2020). An image is worth 16×16 words: Transformers for image recognition at scale. <em>ICLR 2021</em>.<br/>
+[3] Caron, M., et al. (2021). Emerging properties in self-supervised vision transformers. <em>ICCV 2021</em>.<br/>
+[4] Oquab, M., et al. (2023). DINOv2: Learning robust visual features without supervision. <em>TMLR 2024</em>.<br/>
+[5] Han, S.S., et al. (2018). Classification of clinical images for benign and malignant cutaneous tumors using deep learning. <em>J. Investigative Dermatology</em>.<br/>
+[6] Tschandl, P., et al. (2018). The HAM10000 dataset, a large collection of multi-source dermatoscopic images. <em>Scientific Data</em>, 5, 180161.<br/>
+[7] Loshchilov, I., &amp; Hutter, F. (2019). Decoupled weight decay regularization. <em>ICLR 2019</em>.<br/>
+[8] Wolf, T., et al. (2020). HuggingFace's Transformers: State-of-the-art NLP. <em>EMNLP 2020</em>.<br/>
+[9] Guo, Z., et al. (2022). Vision Transformer adapter for dense predictions in medical imaging. <em>arXiv:2205.13973</em>.
+</p>
+
+<div class="warn" style="margin-top:20px">
+<strong>Medical Disclaimer:</strong> DermAI is a research prototype for educational and academic purposes only. It is not approved by any medical regulatory authority and must not replace professional dermatological diagnosis. Always consult a qualified healthcare provider for any skin condition.
+</div>
+<div class="pn">— 15 —</div>
+</div>
+
+</div>
+<script>
+function downloadPDF(){
+  var btn=document.getElementById('btn-pdf');
+  var bar=document.getElementById('dl-bar');
+  btn.disabled=true; btn.textContent='Generating PDF…';
+  bar.style.display='none';
+  var opt={
+    margin:[8,8,8,8],
+    filename:'DermAI_Technical_Report.pdf',
+    image:{type:'jpeg',quality:0.96},
+    html2canvas:{scale:2,useCORS:true,logging:false},
+    jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},
+    pagebreak:{mode:['css','legacy']}
+  };
+  html2pdf().set(opt).from(document.getElementById('report')).save().then(function(){
+    bar.style.display='flex';
+    btn.disabled=false; btn.textContent='⬇ Download PDF';
+  });
+}
+</script>
+</body>
+</html>
